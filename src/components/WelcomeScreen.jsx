@@ -1,0 +1,559 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Rocket,
+  FileUp,
+  Zap,
+  Plus,
+  Sparkles,
+  Crown,
+  Play,
+  SlidersHorizontal,
+  ArrowRight,
+  Clock,
+  FileText,
+  CheckCircle2,
+  Flame,
+} from 'lucide-react';
+
+export default function WelcomeScreen({
+  onSelectFresher,
+  onSelectImport,
+  onSelectManual,
+  onLoadSample,
+  hasSavedResume,
+  savedResumeName,
+  onContinueSaved,
+  onOpenPricing,
+  onOpenTemplates,
+  unlockedTier,
+  onToggleSandboxTier,
+  atsScore = 92,
+}) {
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 30000);
+    return () => clearInterval(id);
+  }, []);
+
+  const dayStr = String(now.getDate()).padStart(2, '0');
+  const monthStr = String(now.getMonth() + 1).padStart(2, '0');
+  const timeStr = now.toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  });
+
+  const isProUnlocked = unlockedTier !== 'free';
+  const dialRadius = 46;
+  const dialCircumference = 2 * Math.PI * dialRadius;
+  const dialOffset = dialCircumference - (Math.min(100, Math.max(0, atsScore)) / 100) * dialCircumference;
+
+  const ringRadius = 21;
+  const ringCirc = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCirc - 0.82 * ringCirc;
+
+  return (
+    <div className="min-h-screen clay-canvas text-[#1a1e1d] flex flex-col justify-between py-5 px-4 sm:px-6 lg:px-10">
+      {/* Subtle Top Bar */}
+      <header className="max-w-6xl w-full mx-auto flex items-center justify-between gap-3 mb-5 animate-clay-emerge">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl clay-coral-btn flex items-center justify-center shrink-0">
+            <Sparkles className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <span className="font-display font-extrabold text-lg tracking-tight text-[#1a1e1d]">
+              Resu<span className="text-[#ff572f]">Mint</span>
+            </span>
+            <p className="text-[11px] font-medium text-[#69736f] -mt-0.5">
+              Freshly Minted. ATS Ready.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onLoadSample}
+            className="clay-btn px-3.5 py-2 rounded-full text-xs font-bold text-[#1a1e1d] inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <FileText className="w-3.5 h-3.5 text-[#ff572f]" />
+            <span className="hidden sm:inline">Live Sample</span>
+            <span className="sm:hidden">Sample</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenPricing}
+            className="clay-btn px-3.5 py-2 rounded-full text-xs font-bold text-[#1a1e1d] inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Crown className="w-3.5 h-3.5 text-[#ff572f]" />
+            <span>{unlockedTier === 'free' ? 'Plans' : unlockedTier.toUpperCase()}</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Main Responsive Bento Stage */}
+      <main className="max-w-6xl w-full mx-auto flex-1 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
+        {/* ================= LEFT / MOBILE CORE: EXACT VIDEO BENTO STACK ================= */}
+        <section className="lg:col-span-5 w-full max-w-[420px] mx-auto space-y-5 animate-clay-emerge">
+          {/* 1. TOP HERO BENTO CARD */}
+          <div className="clay-card rounded-[34px] p-5 space-y-4">
+            {/* Date / Time + Mini Pill Indicators */}
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-display text-2xl font-bold tracking-tight leading-none text-[#1a1e1d] tabular-nums">
+                  {dayStr}/{monthStr}
+                </p>
+                <p className="font-display text-2xl font-semibold tracking-tight leading-tight text-[#1a1e1d] tabular-nums mt-0.5">
+                  {timeStr}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={onOpenPricing}
+                  title="Current Pricing Tier"
+                  className="clay-inset w-8 h-8 rounded-full text-[11px] font-bold text-[#4e5854] flex items-center justify-center cursor-pointer"
+                >
+                  {unlockedTier === 'free' ? 'F' : unlockedTier === 'medium' ? 'T1' : unlockedTier === 'higher' ? 'T2' : 'T3'}
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenTemplates}
+                  title="20 Live Templates"
+                  className="clay-btn w-8 h-8 rounded-full text-[11px] font-bold text-[#1a1e1d] flex items-center justify-center cursor-pointer"
+                >
+                  20
+                </button>
+              </div>
+            </div>
+
+            {/* Recessed Status Well ("Current block / S.07 DEEP" style) */}
+            <div className="clay-inset rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[10px] font-medium text-[#69736f] leading-none">
+                  {hasSavedResume ? 'Saved workspace' : 'Current mode'}
+                </p>
+                <div className="flex items-baseline gap-2 mt-1">
+                  <span className="font-display text-lg font-extrabold text-[#1a1e1d] tracking-tight">
+                    R.01
+                  </span>
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#69736f] truncate">
+                    {hasSavedResume ? savedResumeName || 'RESUME' : 'ATS READY'}
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={onSelectManual}
+                  title="Open Pro Editor"
+                  className="clay-btn w-9 h-9 rounded-xl flex items-center justify-center text-[#1a1e1d] cursor-pointer"
+                >
+                  <SlidersHorizontal className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={hasSavedResume ? onContinueSaved : onLoadSample}
+                  title={hasSavedResume ? 'Continue Saved Resume' : 'Load Sample Resume'}
+                  className="clay-btn w-9 h-9 rounded-xl flex items-center justify-center text-[#ff572f] cursor-pointer"
+                >
+                  <Play className="w-4 h-4 fill-current" />
+                </button>
+              </div>
+            </div>
+
+            {/* Split Bottom: Circular Dial + Dark Organic Blob Card */}
+            <div className="grid grid-cols-2 gap-3.5 pt-1 items-center">
+              {/* Left: Circular ATS Gauge Dial (Exact 07:12 Dial Aesthetic) */}
+              <button
+                type="button"
+                onClick={onLoadSample}
+                className="clay-card-sm rounded-[26px] p-3 flex flex-col items-center justify-center aspect-square relative cursor-pointer group"
+              >
+                <div className="relative w-full h-full flex items-center justify-center">
+                  <svg className="w-full h-full -rotate-90" viewBox="0 0 112 112">
+                    {/* Subtle radial tick ring */}
+                    <circle
+                      cx="56"
+                      cy="56"
+                      r={dialRadius}
+                      fill="none"
+                      stroke="#cbd3cf"
+                      strokeWidth="1.5"
+                      strokeDasharray="2 5"
+                    />
+                    <circle
+                      cx="56"
+                      cy="56"
+                      r={dialRadius}
+                      fill="none"
+                      stroke="url(#coralDialGrad)"
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                      strokeDasharray={dialCircumference}
+                      strokeDashoffset={dialOffset}
+                      className="transition-all duration-700"
+                    />
+                    <defs>
+                      <linearGradient id="coralDialGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#ff8b60" />
+                        <stop offset="100%" stopColor="#ff4d26" />
+                      </linearGradient>
+                    </defs>
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    <Flame className="w-3.5 h-3.5 text-[#ff572f] mb-0.5 group-hover:scale-110 transition-transform" />
+                    <span className="font-display text-2xl font-extrabold text-[#1a1e1d] tabular-nums leading-none">
+                      {atsScore}
+                    </span>
+                    <span className="text-[9px] font-bold uppercase tracking-wider text-[#69736f] mt-0.5">
+                      ats score
+                    </span>
+                  </div>
+                </div>
+              </button>
+
+              {/* Right: Dark Charcoal Card with Coral Organic Blob + Dual Pill */}
+              <div className="flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  onClick={onOpenTemplates}
+                  className="clay-dark-well rounded-[22px] p-3 aspect-[1.25/1] relative overflow-hidden flex items-center justify-center cursor-pointer group"
+                >
+                  <span className="absolute top-2.5 right-2.5 w-3 h-3 rounded-full bg-gradient-to-br from-[#ff8559] to-[#ff4d26] shadow-md shadow-orange-500/40" />
+                  {/* Organic Metaball Blob SVG */}
+                  <svg
+                    viewBox="0 0 120 100"
+                    className="w-24 h-20 animate-blob-float drop-shadow-[0_8px_16px_rgba(255,90,45,0.45)]"
+                  >
+                    <defs>
+                      <radialGradient id="blobGrad" cx="35%" cy="30%" r="70%">
+                        <stop offset="0%" stopColor="#ffb396" />
+                        <stop offset="50%" stopColor="#ff6b42" />
+                        <stop offset="100%" stopColor="#e83f1a" />
+                      </radialGradient>
+                    </defs>
+                    <path
+                      fill="url(#blobGrad)"
+                      d="M36.5,18.4C50.2,10.2,69.8,10.9,82.9,20.3C96,29.7,102.6,47.8,97.1,63.1C91.6,78.4,74,90.9,55.5,91.5C37,92.1,17.6,80.8,12.1,64.8C6.6,48.8,22.8,26.6,36.5,18.4Z"
+                    />
+                  </svg>
+                </button>
+
+                <div className="px-0.5">
+                  <p className="text-[10px] font-bold text-[#1a1e1d] truncate">
+                    ResuMint · Studio 20
+                  </p>
+                </div>
+
+                {/* Tactile Dual Pill */}
+                <div className="clay-btn rounded-full py-1.5 px-3 flex items-center justify-around text-[11px] font-bold text-[#1a1e1d]">
+                  <button
+                    type="button"
+                    onClick={onOpenTemplates}
+                    className="hover:text-[#ff572f] cursor-pointer"
+                  >
+                    Themes
+                  </button>
+                  <span className="text-[#b8c1bd]">|</span>
+                  <button
+                    type="button"
+                    onClick={hasSavedResume ? onContinueSaved : onLoadSample}
+                    className="hover:text-[#ff572f] cursor-pointer"
+                  >
+                    Preview
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 2. MIDDLE CORAL-ORANGE CTA BAR + CIRCULAR '+' BUTTON */}
+          <div className="flex items-center gap-3.5">
+            <button
+              type="button"
+              onClick={onSelectFresher}
+              className="flex-1 clay-coral-btn rounded-full py-4 px-5 flex items-center justify-center gap-2.5 text-sm font-bold tracking-tight cursor-pointer"
+            >
+              <span className="w-2 h-2 rounded-full bg-white shadow-sm animate-pulse" />
+              <span>starting first job? · 3-min guide</span>
+            </button>
+            <button
+              type="button"
+              onClick={onSelectManual}
+              title="Build Manually (Pro Form)"
+              className="clay-btn w-14 h-14 rounded-full flex items-center justify-center text-[#1a1e1d] shrink-0 cursor-pointer"
+            >
+              <Plus className="w-6 h-6 stroke-[2.2]" />
+            </button>
+          </div>
+
+          {/* 3. BOTTOM 3-COLUMN TACTILE BENTO WIDGETS (Exact Video Proportions) */}
+          <div className="grid grid-cols-3 gap-3.5 items-stretch">
+            {/* Col 1: Vertical Liquid Gauge Card */}
+            <button
+              type="button"
+              onClick={onSelectManual}
+              className="clay-card rounded-[30px] p-3.5 flex flex-col items-center justify-between min-h-[196px] cursor-pointer group"
+            >
+              <div className="text-center">
+                <p className="font-display text-lg font-extrabold text-[#1a1e1d] tabular-nums leading-none">
+                  {atsScore}%
+                </p>
+                <p className="text-[10px] font-medium text-[#69736f] mt-0.5">
+                  pro builder
+                </p>
+              </div>
+              <div className="clay-inset-deep w-10 h-28 rounded-full p-1.5 flex items-end justify-center mt-2">
+                <div
+                  className="w-full rounded-full bg-gradient-to-t from-[#ff4f28] via-[#ff734a] to-[#ff9873] shadow-[0_0_14px_rgba(255,86,44,0.45)] transition-all duration-500 group-hover:brightness-105"
+                  style={{ height: `${Math.max(35, Math.min(92, atsScore))}%` }}
+                />
+              </div>
+            </button>
+
+            {/* Col 2: Pulsing Coral Orb Card -> Import & Redesign Flow */}
+            <button
+              type="button"
+              onClick={onSelectImport}
+              className="clay-card rounded-[30px] p-3.5 flex flex-col items-center justify-between min-h-[196px] cursor-pointer group"
+            >
+              <div className="text-center">
+                <p className="font-display text-xs font-bold text-[#1a1e1d]">
+                  Redesign
+                </p>
+                <p className="text-[9px] font-medium text-[#69736f]">
+                  pdf · docx · txt
+                </p>
+              </div>
+
+              <div className="clay-inset w-16 h-16 rounded-full flex items-center justify-center my-1">
+                <div
+                  className="w-9 h-9 rounded-full animate-orb-pulse"
+                  style={{
+                    background:
+                      'radial-gradient(circle at 35% 35%, #ffac8e 0%, #ff5a32 60%, #e03c14 100%)',
+                  }}
+                />
+              </div>
+
+              <div className="text-center">
+                <p className="font-display text-xs font-bold text-[#1a1e1d] group-hover:text-[#ff572f] transition-colors">
+                  upload old
+                </p>
+                <p className="text-[9px] font-medium text-[#69736f]">
+                  before vs after
+                </p>
+              </div>
+            </button>
+
+            {/* Col 3: Stacked 2 Mini Cards (Toggle + Circular Ring) */}
+            <div className="flex flex-col gap-3.5 justify-between">
+              {/* Top Mini Card: Sandbox Pro Switch */}
+              <button
+                type="button"
+                onClick={onToggleSandboxTier}
+                className="clay-card rounded-[24px] p-3 flex flex-col justify-between flex-1 text-left cursor-pointer"
+              >
+                <div>
+                  <p className="text-[11px] font-bold text-[#1a1e1d] leading-tight">
+                    Pro Sandbox
+                  </p>
+                  <p className="text-[9px] font-medium text-[#69736f]">
+                    {isProUnlocked ? 'all 20 unlocked' : 'free starter'}
+                  </p>
+                </div>
+                <div className="clay-inset-deep w-full h-8 rounded-full p-1 flex items-center mt-2">
+                  <div
+                    className={`w-8 h-6 rounded-full transition-all duration-300 ${
+                      isProUnlocked
+                        ? 'translate-x-[calc(100%-2px)] clay-coral-btn'
+                        : 'translate-x-0 clay-btn'
+                    }`}
+                  />
+                </div>
+              </button>
+
+              {/* Bottom Mini Card: Circular Ring (20 Templates) */}
+              <button
+                type="button"
+                onClick={onOpenTemplates}
+                className="clay-card rounded-[24px] p-3 flex flex-col items-center justify-center flex-1 cursor-pointer group"
+              >
+                <div className="relative w-12 h-12 flex items-center justify-center">
+                  <svg className="w-12 h-12 -rotate-90" viewBox="0 0 52 52">
+                    <circle
+                      cx="26"
+                      cy="26"
+                      r={ringRadius}
+                      fill="none"
+                      stroke="#d0d7d4"
+                      strokeWidth="4.5"
+                    />
+                    <circle
+                      cx="26"
+                      cy="26"
+                      r={ringRadius}
+                      fill="none"
+                      stroke="#ff5e36"
+                      strokeWidth="4.5"
+                      strokeLinecap="round"
+                      strokeDasharray={ringCirc}
+                      strokeDashoffset={ringOffset}
+                    />
+                  </svg>
+                  <span className="absolute font-display text-xs font-extrabold text-[#1a1e1d] tabular-nums">
+                    20
+                  </span>
+                </div>
+                <p className="text-[9px] font-semibold text-[#69736f] mt-1 group-hover:text-[#ff572f]">
+                  templates
+                </p>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* ================= RIGHT DESKTOP / EXPANDED PATH CARDS ================= */}
+        <section className="lg:col-span-7 space-y-5 animate-clay-emerge">
+          {hasSavedResume && (
+            <div className="clay-card rounded-[26px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl clay-inset flex items-center justify-center text-[#ff572f] shrink-0">
+                  <Clock className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#ff572f]">
+                    Auto-Saved Resume Ready
+                  </p>
+                  <p className="text-sm font-bold text-[#1a1e1d]">
+                    {savedResumeName || 'Untitled Resume'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onContinueSaved}
+                className="clay-coral-btn px-5 py-2.5 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+              >
+                Continue Editing <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          <div className="space-y-2 text-center lg:text-left">
+            <h1 className="font-display text-3xl sm:text-4xl xl:text-5xl font-extrabold tracking-tight text-[#1a1e1d] leading-[1.1]">
+              Craft a resume that{' '}
+              <span className="text-[#ff572f]">passes ATS</span> & stands out.
+            </h1>
+            <p className="text-sm sm:text-base text-[#5e6864] max-w-xl mx-auto lg:mx-0">
+              Data-first, design-second. Pick your starting path below — switch between 20 templates anytime, check live ATS compatibility, and export true-text PDF or DOCX.
+            </p>
+          </div>
+
+          {/* 3 Tactile Path Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <button
+              type="button"
+              onClick={onSelectFresher}
+              className="clay-card rounded-[28px] p-5 text-left flex flex-col justify-between hover:-translate-y-1 transition-transform cursor-pointer group"
+            >
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <div className="w-11 h-11 rounded-2xl clay-coral-btn flex items-center justify-center">
+                    <Rocket className="w-5 h-5" />
+                  </div>
+                  <span className="clay-inset px-2.5 py-1 rounded-full text-[10px] font-bold text-[#ff572f]">
+                    &lt; 3 mins
+                  </span>
+                </div>
+                <h2 className="font-display text-base font-extrabold text-[#1a1e1d]">
+                  Starting Your First Job?
+                </h2>
+                <p className="text-xs text-[#69736f] mt-1.5 leading-relaxed">
+                  8 tap-friendly questions for students & freshers. No prior experience needed.
+                </p>
+              </div>
+              <div className="mt-4 pt-3 border-t border-white/60 flex items-center justify-between text-xs font-bold text-[#ff572f]">
+                <span>Start Guide</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={onSelectImport}
+              className="clay-card rounded-[28px] p-5 text-left flex flex-col justify-between hover:-translate-y-1 transition-transform cursor-pointer group"
+            >
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <div className="w-11 h-11 rounded-2xl clay-btn flex items-center justify-center text-[#1a1e1d]">
+                    <FileUp className="w-5 h-5 text-[#ff572f]" />
+                  </div>
+                  <span className="clay-inset px-2.5 py-1 rounded-full text-[10px] font-bold text-[#4e5854]">
+                    Before/After
+                  </span>
+                </div>
+                <h2 className="font-display text-base font-extrabold text-[#1a1e1d]">
+                  Already Have a Resume?
+                </h2>
+                <p className="text-xs text-[#69736f] mt-1.5 leading-relaxed">
+                  Upload PDF, DOCX, or paste text in-browser to fix broken ATS formatting.
+                </p>
+              </div>
+              <div className="mt-4 pt-3 border-t border-white/60 flex items-center justify-between text-xs font-bold text-[#1a1e1d]">
+                <span>Redesign Now</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={onSelectManual}
+              className="clay-card rounded-[28px] p-5 text-left flex flex-col justify-between hover:-translate-y-1 transition-transform cursor-pointer group"
+            >
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <div className="w-11 h-11 rounded-2xl clay-dark-well flex items-center justify-center text-white">
+                    <Zap className="w-5 h-5 text-[#ff734a]" />
+                  </div>
+                  <span className="clay-inset px-2.5 py-1 rounded-full text-[10px] font-bold text-[#4e5854]">
+                    Pro Form
+                  </span>
+                </div>
+                <h2 className="font-display text-base font-extrabold text-[#1a1e1d]">
+                  Build Manually
+                </h2>
+                <p className="text-xs text-[#69736f] mt-1.5 leading-relaxed">
+                  Full split-screen editor, drag-and-drop sections, JD matcher & 20 themes.
+                </p>
+              </div>
+              <div className="mt-4 pt-3 border-t border-white/60 flex items-center justify-between text-xs font-bold text-[#1a1e1d]">
+                <span>Open Studio</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </button>
+          </div>
+
+          {/* Trust Pills */}
+          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
+            {[
+              '100% Browser-Private Parsing',
+              'True-Text Vector PDF & DOCX',
+              'Live A4 Mobile Pinch & Pan',
+            ].map((pill) => (
+              <span
+                key={pill}
+                className="clay-inset px-3.5 py-1.5 rounded-full text-[11px] font-semibold text-[#4e5854] inline-flex items-center gap-1.5"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#ff572f]" />
+                {pill}
+              </span>
+            ))}
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}

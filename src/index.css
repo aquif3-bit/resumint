@@ -1,0 +1,259 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --clay-bg: #e4e9e6;
+    --clay-surface: #ecf0ed;
+    --clay-surface-bright: #f2f5f3;
+    --clay-inset: #dde3e0;
+    --clay-ink: #1a1e1d;
+    --clay-muted: #69736f;
+    --coral-from: #ff8257;
+    --coral-to: #ff4f28;
+    --coral-glow: rgba(255, 86, 44, 0.34);
+    --print-page-size: A4;
+  }
+
+  body {
+    background-color: var(--clay-bg);
+    color: var(--clay-ink);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.font-display {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+}
+
+/* ================= TACTILE CLAYMORPHISM / SOFT-UI SYSTEM ================= */
+.clay-canvas {
+  background: radial-gradient(circle at 18% 12%, #eef2f0 0%, #e3e8e5 55%, #dbe1de 100%);
+}
+
+.clay-card {
+  background: linear-gradient(145deg, #f1f4f2 0%, #e7ece9 100%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    12px 12px 28px rgba(166, 177, 171, 0.55),
+    -10px -10px 24px rgba(255, 255, 255, 0.88);
+}
+
+.clay-card-sm {
+  background: linear-gradient(145deg, #f1f4f2 0%, #e7ece9 100%);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow:
+    7px 7px 16px rgba(166, 177, 171, 0.48),
+    -6px -6px 14px rgba(255, 255, 255, 0.86);
+}
+
+.clay-inset {
+  background: linear-gradient(145deg, #dbe1de 0%, #e5eae7 100%);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow:
+    inset 5px 5px 12px rgba(164, 175, 169, 0.55),
+    inset -5px -5px 12px rgba(255, 255, 255, 0.82);
+}
+
+.clay-inset-deep {
+  background: #d8dfdc;
+  box-shadow:
+    inset 6px 6px 14px rgba(155, 166, 160, 0.62),
+    inset -5px -5px 12px rgba(255, 255, 255, 0.82);
+}
+
+.clay-btn {
+  background: linear-gradient(145deg, #f4f7f5 0%, #e5eae7 100%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    6px 6px 14px rgba(164, 175, 169, 0.5),
+    -5px -5px 12px rgba(255, 255, 255, 0.9);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.clay-btn:hover {
+  transform: translateY(-1px);
+}
+
+.clay-btn:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 3px 3px 7px rgba(164, 175, 169, 0.55),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.85);
+}
+
+.clay-coral-btn {
+  background: linear-gradient(135deg, #ff8559 0%, #ff542e 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 185, 160, 0.65);
+  box-shadow:
+    0 10px 24px rgba(255, 84, 46, 0.34),
+    inset 0 2px 3px rgba(255, 220, 204, 0.55),
+    inset 0 -3px 6px rgba(196, 45, 14, 0.3);
+  transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+}
+
+.clay-coral-btn:hover {
+  filter: brightness(1.03);
+  transform: translateY(-1px);
+  box-shadow:
+    0 14px 28px rgba(255, 84, 46, 0.42),
+    inset 0 2px 3px rgba(255, 220, 204, 0.6);
+}
+
+.clay-coral-btn:active {
+  transform: translateY(1px);
+}
+
+.clay-dark-well {
+  background: radial-gradient(circle at 25% 20%, #2a302e 0%, #171a19 100%);
+  box-shadow:
+    8px 8px 20px rgba(145, 155, 150, 0.5),
+    -4px -4px 12px rgba(255, 255, 255, 0.7),
+    inset 0 1px 1px rgba(255, 255, 255, 0.14);
+}
+
+.clay-input {
+  background: #dfe5e2;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  color: #1a1e1d;
+  box-shadow:
+    inset 3px 3px 7px rgba(160, 171, 165, 0.5),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.85);
+}
+
+.clay-input:focus {
+  outline: none;
+  background: #e6ebe8;
+  box-shadow:
+    inset 3px 3px 7px rgba(160, 171, 165, 0.45),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.9),
+    0 0 0 2px rgba(255, 92, 51, 0.45);
+}
+
+/* Video-inspired animations */
+@keyframes clayEmerge {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes orbPulse {
+  0%, 100% {
+    transform: scale(0.92);
+    box-shadow: 0 0 18px rgba(255, 96, 52, 0.45);
+  }
+  50% {
+    transform: scale(1.08);
+    box-shadow: 0 0 30px rgba(255, 96, 52, 0.72);
+  }
+}
+
+@keyframes blobFloat {
+  0%, 100% {
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translate(2px, -3px) rotate(6deg) scale(1.04);
+  }
+}
+
+.animate-clay-emerge {
+  animation: clayEmerge 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-orb-pulse {
+  animation: orbPulse 4s ease-in-out infinite;
+}
+
+.animate-blob-float {
+  animation: blobFloat 6s ease-in-out infinite;
+}
+
+/* Custom thin scrollbars */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(105, 115, 111, 0.32);
+  border-radius: 999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(105, 115, 111, 0.52);
+}
+
+/* Resume sheet dimensions (96 DPI A4 = 794 x 1123 px, Letter = 816 x 1056 px) */
+.resume-sheet-a4 {
+  width: 794px;
+  min-height: 1123px;
+}
+
+.resume-sheet-letter {
+  width: 816px;
+  min-height: 1056px;
+}
+
+/* True-Text Vector PDF Print Engine */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  body.print-letter {
+    --print-page-size: Letter;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-container {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  .resume-sheet-a4,
+  .resume-sheet-letter {
+    width: 100% !important;
+    min-height: auto !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
+.print-only-container {
+  display: none;
+}
