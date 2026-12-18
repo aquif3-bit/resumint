@@ -352,7 +352,7 @@ export default function EditorPanel({
                 type="text"
                 value={resume.fullName || ''}
                 onChange={(e) => updateField('fullName', e.target.value)}
-                placeholder="Aarav Mehta"
+                placeholder="Aquif Ali"
                 className="clay-input w-full px-3.5 py-2 text-sm rounded-xl"
               />
             </div>

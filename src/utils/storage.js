@@ -42,7 +42,18 @@ export function saveActiveResume(resume) {
 export function loadActiveResume() {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.ACTIVE_RESUME);
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.id === 'sample-pro' && parsed.fullName === 'Aarav Mehta') {
+      return {
+        ...parsed,
+        fullName: 'Aquif Ali',
+        email: parsed.email === 'aarav.mehta@resumint.dev' ? 'aquif.ali@resumint.dev' : parsed.email,
+        linkedin: parsed.linkedin === 'linkedin.com/in/aaravmehta' ? 'linkedin.com/in/aquifali' : parsed.linkedin,
+        portfolio: parsed.portfolio === 'github.com/aaravmehta' ? 'github.com/aquifali' : parsed.portfolio,
+      };
+    }
+    return parsed;
   } catch {
     return null;
   }

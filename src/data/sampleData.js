@@ -70,13 +70,13 @@ export const EMPTY_RESUME = {
 export const SAMPLE_EXPERIENCED_RESUME = {
   id: 'sample-pro',
   versionName: 'Senior Product & Frontend Engineer',
-  fullName: 'Aarav Mehta',
+  fullName: 'Aquif Ali',
   title: 'Senior Full-Stack & Frontend Engineer',
-  email: 'aarav.mehta@resumint.dev',
+  email: 'aquif.ali@resumint.dev',
   phone: '+91 98204 51120',
   location: 'Bengaluru, India',
-  linkedin: 'linkedin.com/in/aaravmehta',
-  portfolio: 'github.com/aaravmehta',
+  linkedin: 'linkedin.com/in/aquifali',
+  portfolio: 'github.com/aquifali',
   coverLetter: {
     recipientName: 'Engineering Hiring Team',
     companyName: 'Razorpay / Vercel Partner Studio',
