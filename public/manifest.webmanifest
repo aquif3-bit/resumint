@@ -1,7 +1,7 @@
 {
-  "name": "ResuMint — Online Resume Builder & ATS Ready",
+  "name": "ResuMint — Create Free ATS-Friendly Resumes",
   "short_name": "ResuMint",
-  "description": "Mobile-first ATS Resume Maker & Optimizer. Build, audit, and export true-text PDF & DOCX resumes.",
+  "description": "Create free ATS-friendly resumes in minutes. 48+ templates, live ATS score check, and instant PDF & DOCX export.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#e4e9e6",
@@ -9,10 +9,16 @@
   "orientation": "portrait-primary",
   "icons": [
     {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
       "src": "/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
