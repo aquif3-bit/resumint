@@ -13,7 +13,9 @@ import {
   FileText,
   CheckCircle2,
   Flame,
+  Smartphone,
 } from 'lucide-react';
+import { useAnimatedNumber } from '../utils/useAnimatedNumber';
 
 export default function WelcomeScreen({
   onSelectFresher,
@@ -25,11 +27,15 @@ export default function WelcomeScreen({
   onContinueSaved,
   onOpenPricing,
   onOpenTemplates,
+  onOpenInstallShortcut,
   unlockedTier,
   onToggleSandboxTier,
   atsScore = 92,
+  templateCount = 48,
+  siteConfig = {},
 }) {
   const [now, setNow] = useState(() => new Date());
+  const animatedScore = useAnimatedNumber(atsScore, 450);
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 30000);
@@ -47,35 +53,49 @@ export default function WelcomeScreen({
   const isProUnlocked = unlockedTier !== 'free';
   const dialRadius = 46;
   const dialCircumference = 2 * Math.PI * dialRadius;
-  const dialOffset = dialCircumference - (Math.min(100, Math.max(0, atsScore)) / 100) * dialCircumference;
+  const dialOffset = dialCircumference - (Math.min(100, Math.max(0, animatedScore)) / 100) * dialCircumference;
 
   const ringRadius = 21;
   const ringCirc = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCirc - 0.82 * ringCirc;
+  const ringOffset = ringCirc - 0.85 * ringCirc;
+
+  const appName = siteConfig.appName || 'ResuMint';
+  const tagline = siteConfig.tagline || 'Online Resume Builder • ATS Ready';
+  const heroBadge = siteConfig.heroBadge || 'Free Online Resume Building Website • Freshly Minted';
 
   return (
     <div className="min-h-screen clay-canvas text-[#1a1e1d] flex flex-col justify-between py-5 px-4 sm:px-6 lg:px-10">
-      {/* Subtle Top Bar */}
-      <header className="max-w-6xl w-full mx-auto flex items-center justify-between gap-3 mb-5 animate-clay-emerge">
-        <div className="flex items-center gap-3">
+      {/* Top Bar */}
+      <header className="max-w-6xl w-full mx-auto flex items-center justify-between gap-2.5 mb-5 animate-clay-emerge">
+        <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-2xl clay-coral-btn flex items-center justify-center shrink-0">
             <Sparkles className="w-5 h-5 text-white" />
           </div>
-          <div>
+          <div className="min-w-0">
             <span className="font-display font-extrabold text-lg tracking-tight text-[#1a1e1d]">
-              Resu<span className="text-[#ff572f]">Mint</span>
+              {appName.slice(0, 4)}
+              <span className="text-[#ff572f]">{appName.slice(4)}</span>
             </span>
-            <p className="text-[11px] font-semibold text-[#69736f] -mt-0.5">
-              Online Resume Builder • ATS Ready
+            <p className="text-[11px] font-semibold text-[#69736f] -mt-0.5 truncate">
+              {tagline}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenInstallShortcut}
+            title="Download as Web Shortcut on Phone or Browser"
+            className="clay-btn px-3 py-2 rounded-full text-xs font-bold text-[#1a1e1d] inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Smartphone className="w-3.5 h-3.5 text-[#ff572f]" />
+            <span className="hidden md:inline">Add Shortcut</span>
+          </button>
           <button
             type="button"
             onClick={onLoadSample}
-            className="clay-btn px-3.5 py-2 rounded-full text-xs font-bold text-[#1a1e1d] inline-flex items-center gap-1.5 cursor-pointer"
+            className="clay-btn px-3 py-2 rounded-full text-xs font-bold text-[#1a1e1d] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <FileText className="w-3.5 h-3.5 text-[#ff572f]" />
             <span className="hidden sm:inline">Live Sample</span>
@@ -84,7 +104,7 @@ export default function WelcomeScreen({
           <button
             type="button"
             onClick={onOpenPricing}
-            className="clay-btn px-3.5 py-2 rounded-full text-xs font-bold text-[#1a1e1d] inline-flex items-center gap-1.5 cursor-pointer"
+            className="clay-btn px-3 py-2 rounded-full text-xs font-bold text-[#1a1e1d] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Crown className="w-3.5 h-3.5 text-[#ff572f]" />
             <span>{unlockedTier === 'free' ? 'Plans' : unlockedTier.toUpperCase()}</span>
@@ -93,7 +113,7 @@ export default function WelcomeScreen({
       </header>
 
       {/* Clear Resume Builder Website Banner (Mobile & Tablet above-the-fold) */}
-      <div className="max-w-6xl w-full mx-auto mb-5 lg:hidden text-center space-y-2 animate-clay-emerge">
+      <div className="max-w-6xl w-full mx-auto mb-5 lg:hidden text-center space-y-2 clay-stagger-1">
         <span className="clay-inset inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[11px] font-extrabold text-[#ff572f]">
           <Sparkles className="w-3 h-3" /> Free Online Resume Building Website
         </span>
@@ -101,17 +121,16 @@ export default function WelcomeScreen({
           Build an <span className="text-[#ff572f]">ATS-Ready Resume</span> in Minutes
         </h1>
         <p className="text-xs text-[#5e6864] max-w-md mx-auto">
-          Create your resume from scratch, redesign an old PDF/DOCX, or customize 20 live templates right in your browser.
+          Create your resume from scratch, redesign an old PDF/DOCX, or customize {templateCount} live templates right in your browser.
         </p>
       </div>
 
       {/* Main Responsive Bento Stage */}
       <main className="max-w-6xl w-full mx-auto flex-1 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
-        {/* ================= LEFT / MOBILE CORE: EXACT VIDEO BENTO STACK ================= */}
-        <section className="lg:col-span-5 w-full max-w-[420px] mx-auto space-y-5 animate-clay-emerge">
+        {/* ================= LEFT / MOBILE CORE: VIDEO BENTO STACK ================= */}
+        <section className="lg:col-span-5 w-full max-w-[420px] mx-auto space-y-5">
           {/* 1. TOP HERO BENTO CARD */}
-          <div className="clay-card rounded-[34px] p-5 space-y-4">
-            {/* Date / Time + Mini Pill Indicators */}
+          <div className="clay-card rounded-[34px] p-5 space-y-4 clay-stagger-1">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="font-display text-2xl font-bold tracking-tight leading-none text-[#1a1e1d] tabular-nums">
@@ -133,15 +152,15 @@ export default function WelcomeScreen({
                 <button
                   type="button"
                   onClick={onOpenTemplates}
-                  title="20 Live Templates"
+                  title={`${templateCount} Live Templates`}
                   className="clay-btn w-8 h-8 rounded-full text-[11px] font-bold text-[#1a1e1d] flex items-center justify-center cursor-pointer"
                 >
-                  20
+                  {templateCount}
                 </button>
               </div>
             </div>
 
-            {/* Recessed Status Well ("Current block / S.07 DEEP" style) */}
+            {/* Recessed Status Well */}
             <div className="clay-inset rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-[10px] font-medium text-[#69736f] leading-none">
@@ -178,7 +197,6 @@ export default function WelcomeScreen({
 
             {/* Split Bottom: Circular Dial + Dark Organic Blob Card */}
             <div className="grid grid-cols-2 gap-3.5 pt-1 items-center">
-              {/* Left: Circular ATS Gauge Dial (Exact 07:12 Dial Aesthetic) */}
               <button
                 type="button"
                 onClick={onLoadSample}
@@ -186,7 +204,6 @@ export default function WelcomeScreen({
               >
                 <div className="relative w-full h-full flex items-center justify-center">
                   <svg className="w-full h-full -rotate-90" viewBox="0 0 112 112">
-                    {/* Subtle radial tick ring */}
                     <circle
                       cx="56"
                       cy="56"
@@ -218,7 +235,7 @@ export default function WelcomeScreen({
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
                     <Flame className="w-3.5 h-3.5 text-[#ff572f] mb-0.5 group-hover:scale-110 transition-transform" />
                     <span className="font-display text-2xl font-extrabold text-[#1a1e1d] tabular-nums leading-none">
-                      {atsScore}
+                      {animatedScore}
                     </span>
                     <span className="text-[9px] font-bold uppercase tracking-wider text-[#69736f] mt-0.5">
                       ats score
@@ -227,7 +244,6 @@ export default function WelcomeScreen({
                 </div>
               </button>
 
-              {/* Right: Dark Charcoal Card with Coral Organic Blob + Dual Pill */}
               <div className="flex flex-col gap-2.5">
                 <button
                   type="button"
@@ -235,7 +251,6 @@ export default function WelcomeScreen({
                   className="clay-dark-well rounded-[22px] p-3 aspect-[1.25/1] relative overflow-hidden flex items-center justify-center cursor-pointer group"
                 >
                   <span className="absolute top-2.5 right-2.5 w-3 h-3 rounded-full bg-gradient-to-br from-[#ff8559] to-[#ff4d26] shadow-md shadow-orange-500/40" />
-                  {/* Organic Metaball Blob SVG */}
                   <svg
                     viewBox="0 0 120 100"
                     className="w-24 h-20 animate-blob-float drop-shadow-[0_8px_16px_rgba(255,90,45,0.45)]"
@@ -256,11 +271,10 @@ export default function WelcomeScreen({
 
                 <div className="px-0.5">
                   <p className="text-[10px] font-bold text-[#1a1e1d] truncate">
-                    ResuMint · Studio 20
+                    {appName} · Studio {templateCount}
                   </p>
                 </div>
 
-                {/* Tactile Dual Pill */}
                 <div className="clay-btn rounded-full py-1.5 px-3 flex items-center justify-around text-[11px] font-bold text-[#1a1e1d]">
                   <button
                     type="button"
@@ -283,7 +297,7 @@ export default function WelcomeScreen({
           </div>
 
           {/* 2. MIDDLE CORAL-ORANGE CTA BAR + CIRCULAR '+' BUTTON */}
-          <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-3.5 clay-stagger-2">
             <button
               type="button"
               onClick={onSelectFresher}
@@ -302,9 +316,8 @@ export default function WelcomeScreen({
             </button>
           </div>
 
-          {/* 3. BOTTOM 3-COLUMN TACTILE BENTO WIDGETS (Exact Video Proportions) */}
-          <div className="grid grid-cols-3 gap-3.5 items-stretch">
-            {/* Col 1: Vertical Liquid Gauge Card */}
+          {/* 3. BOTTOM 3-COLUMN TACTILE BENTO WIDGETS */}
+          <div className="grid grid-cols-3 gap-3.5 items-stretch clay-stagger-3">
             <button
               type="button"
               onClick={onSelectManual}
@@ -312,7 +325,7 @@ export default function WelcomeScreen({
             >
               <div className="text-center">
                 <p className="font-display text-lg font-extrabold text-[#1a1e1d] tabular-nums leading-none">
-                  {atsScore}%
+                  {animatedScore}%
                 </p>
                 <p className="text-[10px] font-medium text-[#69736f] mt-0.5">
                   pro builder
@@ -320,13 +333,12 @@ export default function WelcomeScreen({
               </div>
               <div className="clay-inset-deep w-10 h-28 rounded-full p-1.5 flex items-end justify-center mt-2">
                 <div
-                  className="w-full rounded-full bg-gradient-to-t from-[#ff4f28] via-[#ff734a] to-[#ff9873] shadow-[0_0_14px_rgba(255,86,44,0.45)] transition-all duration-500 group-hover:brightness-105"
-                  style={{ height: `${Math.max(35, Math.min(92, atsScore))}%` }}
+                  className="w-full rounded-full bg-gradient-to-t from-[#ff4f28] via-[#ff734a] to-[#ff9873] shadow-[0_0_14px_rgba(255,86,44,0.45)] transition-all duration-500"
+                  style={{ height: `${Math.max(20, Math.min(94, animatedScore))}%` }}
                 />
               </div>
             </button>
 
-            {/* Col 2: Pulsing Coral Orb Card -> Import & Redesign Flow */}
             <button
               type="button"
               onClick={onSelectImport}
@@ -361,9 +373,7 @@ export default function WelcomeScreen({
               </div>
             </button>
 
-            {/* Col 3: Stacked 2 Mini Cards (Toggle + Circular Ring) */}
             <div className="flex flex-col gap-3.5 justify-between">
-              {/* Top Mini Card: Sandbox Pro Switch */}
               <button
                 type="button"
                 onClick={onToggleSandboxTier}
@@ -374,7 +384,7 @@ export default function WelcomeScreen({
                     Pro Sandbox
                   </p>
                   <p className="text-[9px] font-medium text-[#69736f]">
-                    {isProUnlocked ? 'all 20 unlocked' : 'free starter'}
+                    {isProUnlocked ? `all ${templateCount} open` : 'free starter'}
                   </p>
                 </div>
                 <div className="clay-inset-deep w-full h-8 rounded-full p-1 flex items-center mt-2">
@@ -388,7 +398,6 @@ export default function WelcomeScreen({
                 </div>
               </button>
 
-              {/* Bottom Mini Card: Circular Ring (20 Templates) */}
               <button
                 type="button"
                 onClick={onOpenTemplates}
@@ -417,7 +426,7 @@ export default function WelcomeScreen({
                     />
                   </svg>
                   <span className="absolute font-display text-xs font-extrabold text-[#1a1e1d] tabular-nums">
-                    20
+                    {templateCount}
                   </span>
                 </div>
                 <p className="text-[9px] font-semibold text-[#69736f] mt-1 group-hover:text-[#ff572f]">
@@ -429,7 +438,7 @@ export default function WelcomeScreen({
         </section>
 
         {/* ================= RIGHT DESKTOP / EXPANDED PATH CARDS ================= */}
-        <section className="lg:col-span-7 space-y-5 animate-clay-emerge">
+        <section className="lg:col-span-7 space-y-5 clay-stagger-2">
           {hasSavedResume && (
             <div className="clay-card rounded-[26px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -457,14 +466,14 @@ export default function WelcomeScreen({
 
           <div className="space-y-2.5 text-center lg:text-left hidden lg:block">
             <span className="clay-inset inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-extrabold text-[#ff572f]">
-              <Sparkles className="w-3.5 h-3.5" /> Free Online Resume Building Website • Freshly Minted
+              <Sparkles className="w-3.5 h-3.5" /> {heroBadge}
             </span>
             <h1 className="font-display text-3xl sm:text-4xl xl:text-5xl font-extrabold tracking-tight text-[#1a1e1d] leading-[1.1]">
               Build a resume that{' '}
               <span className="text-[#ff572f]">passes ATS</span> & gets hired.
             </h1>
             <p className="text-sm sm:text-base text-[#5e6864] max-w-xl mx-auto lg:mx-0">
-              Your all-in-one resume maker website. Start with a 3-minute fresher guide, redesign an existing PDF/DOCX, or build manually with 20 templates and live ATS scoring.
+              Your all-in-one resume maker website. Start with a 3-minute fresher guide, redesign an existing PDF/DOCX, or build manually with {templateCount} templates and live ATS scoring.
             </p>
           </div>
 
@@ -542,7 +551,7 @@ export default function WelcomeScreen({
                   Build Manually
                 </h2>
                 <p className="text-xs text-[#69736f] mt-1.5 leading-relaxed">
-                  Full split-screen editor, drag-and-drop sections, JD matcher & 20 themes.
+                  Full split-screen editor, drag-and-drop sections, JD matcher & {templateCount} themes.
                 </p>
               </div>
               <div className="mt-4 pt-3 border-t border-white/60 flex items-center justify-between text-xs font-bold text-[#1a1e1d]">
@@ -552,8 +561,8 @@ export default function WelcomeScreen({
             </button>
           </div>
 
-          {/* Trust Pills */}
-          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
+          {/* Trust Pills + Download Web Shortcut CTA */}
+          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 pt-1">
             {[
               '100% Browser-Private Parsing',
               'True-Text Vector PDF & DOCX',
@@ -567,6 +576,14 @@ export default function WelcomeScreen({
                 {pill}
               </span>
             ))}
+            <button
+              type="button"
+              onClick={onOpenInstallShortcut}
+              className="clay-coral-btn px-4 py-1.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Smartphone className="w-3.5 h-3.5" />
+              Download Web Shortcut (Phone / Browser)
+            </button>
           </div>
         </section>
       </main>

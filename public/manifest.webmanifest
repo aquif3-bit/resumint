@@ -1,0 +1,18 @@
+{
+  "name": "ResuMint — Online Resume Builder & ATS Ready",
+  "short_name": "ResuMint",
+  "description": "Mobile-first ATS Resume Maker & Optimizer. Build, audit, and export true-text PDF & DOCX resumes.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#e4e9e6",
+  "theme_color": "#ff572f",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

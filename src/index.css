@@ -63,46 +63,97 @@
 }
 
 .clay-btn {
+  position: relative;
+  overflow: hidden;
   background: linear-gradient(145deg, #f4f7f5 0%, #e5eae7 100%);
   border: 1px solid rgba(255, 255, 255, 0.78);
   box-shadow:
     6px 6px 14px rgba(164, 175, 169, 0.5),
     -5px -5px 12px rgba(255, 255, 255, 0.9);
-  transition: transform 160ms ease, box-shadow 160ms ease;
+  transition:
+    transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 260ms ease,
+    border-radius 300ms ease;
+}
+
+.clay-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.68) 0%, rgba(255, 120, 75, 0.14) 50%, transparent 72%);
+  opacity: 0;
+  transform: scale(0.35);
+  transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1), opacity 380ms ease;
+  pointer-events: none;
 }
 
 .clay-btn:hover {
-  transform: translateY(-1px);
+  transform: translateY(-2px) scale(1.025);
+}
+
+.clay-btn:hover::after {
+  opacity: 0.7;
+  transform: scale(1.35);
 }
 
 .clay-btn:active {
-  transform: translateY(1px);
+  transform: scale(0.93, 0.96);
   box-shadow:
-    inset 3px 3px 7px rgba(164, 175, 169, 0.55),
-    inset -3px -3px 7px rgba(255, 255, 255, 0.85);
+    inset 4px 4px 9px rgba(164, 175, 169, 0.6),
+    inset -4px -4px 9px rgba(255, 255, 255, 0.88);
+}
+
+.clay-btn:active::after {
+  opacity: 1;
+  transform: scale(1.8);
 }
 
 .clay-coral-btn {
-  background: linear-gradient(135deg, #ff8559 0%, #ff542e 100%);
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #ff8559 0%, #ff4f28 100%);
   color: #ffffff;
-  border: 1px solid rgba(255, 185, 160, 0.65);
+  border: 1px solid rgba(255, 195, 170, 0.7);
   box-shadow:
-    0 10px 24px rgba(255, 84, 46, 0.34),
-    inset 0 2px 3px rgba(255, 220, 204, 0.55),
-    inset 0 -3px 6px rgba(196, 45, 14, 0.3);
-  transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+    0 10px 26px rgba(255, 84, 46, 0.36),
+    inset 0 2px 4px rgba(255, 224, 210, 0.6),
+    inset 0 -3px 6px rgba(196, 45, 14, 0.32);
+  transition:
+    transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 260ms ease,
+    filter 220ms ease;
+}
+
+.clay-coral-btn::after {
+  content: '';
+  position: absolute;
+  top: -40%;
+  left: -60%;
+  width: 70%;
+  height: 180%;
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.38) 50%, transparent 80%);
+  transform: translateX(-100%) skewX(-18deg);
+  transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
 }
 
 .clay-coral-btn:hover {
-  filter: brightness(1.03);
-  transform: translateY(-1px);
+  filter: brightness(1.04);
+  transform: translateY(-2px) scale(1.02);
   box-shadow:
-    0 14px 28px rgba(255, 84, 46, 0.42),
-    inset 0 2px 3px rgba(255, 220, 204, 0.6);
+    0 15px 32px rgba(255, 84, 46, 0.45),
+    inset 0 2px 4px rgba(255, 224, 210, 0.65);
+}
+
+.clay-coral-btn:hover::after {
+  transform: translateX(340%) skewX(-18deg);
 }
 
 .clay-coral-btn:active {
-  transform: translateY(1px);
+  transform: scale(0.94, 0.96);
+  box-shadow:
+    0 5px 14px rgba(255, 84, 46, 0.35),
+    inset 0 3px 8px rgba(160, 32, 8, 0.35);
 }
 
 .clay-dark-well {
@@ -131,40 +182,105 @@
     0 0 0 2px rgba(255, 92, 51, 0.45);
 }
 
-/* Video-inspired animations */
+/* Video-inspired fluid watery clay animations */
 @keyframes clayEmerge {
   0% {
     opacity: 0;
-    transform: translateY(14px) scale(0.96);
+    transform: translateY(22px) scale(0.88, 0.94);
+    filter: blur(4px);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.015, 0.99);
+    filter: blur(0px);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0) scale(1, 1);
+    filter: blur(0px);
   }
 }
 
 @keyframes orbPulse {
   0%, 100% {
-    transform: scale(0.92);
+    transform: scale(0.9) rotate(0deg);
+    border-radius: 52% 48% 55% 45% / 48% 52% 48% 52%;
     box-shadow: 0 0 18px rgba(255, 96, 52, 0.45);
   }
   50% {
-    transform: scale(1.08);
-    box-shadow: 0 0 30px rgba(255, 96, 52, 0.72);
+    transform: scale(1.1) rotate(8deg);
+    border-radius: 45% 55% 48% 52% / 55% 45% 55% 45%;
+    box-shadow: 0 0 32px rgba(255, 96, 52, 0.78);
   }
 }
 
-@keyframes blobFloat {
+@keyframes blobMorph {
   0%, 100% {
     transform: translate(0, 0) rotate(0deg) scale(1);
   }
+  33% {
+    transform: translate(3px, -4px) rotate(7deg) scale(1.06, 0.96);
+  }
+  66% {
+    transform: translate(-2px, 3px) rotate(-5deg) scale(0.96, 1.05);
+  }
+}
+
+@keyframes resumeTypingWaterWave {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.14);
+  }
+  35% {
+    transform: scale(1.006, 0.997);
+    box-shadow: 0 22px 46px rgba(255, 87, 47, 0.16);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.14);
+  }
+}
+
+@keyframes waterSheenSweep {
+  0% {
+    opacity: 0.75;
+    transform: translate(-35%, -35%) scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(115%, 115%) scale(1.4);
+  }
+}
+
+@keyframes atsScoreRipple {
+  0% {
+    transform: scale(0.94);
+    box-shadow: 0 0 0 0 rgba(255, 87, 47, 0.55);
+  }
   50% {
-    transform: translate(2px, -3px) rotate(6deg) scale(1.04);
+    transform: scale(1.05);
+    box-shadow: 0 0 0 8px rgba(255, 87, 47, 0);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(255, 87, 47, 0);
   }
 }
 
 .animate-clay-emerge {
-  animation: clayEmerge 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: clayEmerge 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.clay-stagger-1 {
+  animation: clayEmerge 0.65s cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
+}
+
+.clay-stagger-2 {
+  animation: clayEmerge 0.65s cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+.clay-stagger-3 {
+  animation: clayEmerge 0.65s cubic-bezier(0.22, 1, 0.36, 1) 200ms both;
 }
 
 .animate-orb-pulse {
@@ -172,7 +288,25 @@
 }
 
 .animate-blob-float {
-  animation: blobFloat 6s ease-in-out infinite;
+  animation: blobMorph 5.5s ease-in-out infinite;
+}
+
+.resume-typing-wave {
+  position: relative;
+  animation: resumeTypingWaterWave 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.resume-typing-wave::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 30% 25%, rgba(255, 130, 87, 0.16) 0%, rgba(16, 185, 129, 0.08) 40%, transparent 70%);
+  pointer-events: none;
+  animation: waterSheenSweep 550ms ease-out forwards;
+}
+
+.ats-score-ripple {
+  animation: atsScoreRipple 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 /* Custom thin scrollbars */

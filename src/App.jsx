@@ -16,6 +16,8 @@ import {
   Home,
   Cloud,
   Lock,
+  Bell,
+  X,
 } from 'lucide-react';
 import WelcomeScreen from './components/WelcomeScreen';
 import FresherWizard from './components/FresherWizard';
@@ -26,7 +28,9 @@ import DesignControls from './components/DesignControls';
 import AtsPanel from './components/AtsPanel';
 import ResumeRenderer from './components/ResumeRenderer';
 import PricingModal from './components/PricingModal';
-import { TEMPLATES, TIER_LEVEL } from './data/templates';
+import AdminPanel from './components/AdminPanel';
+import InstallShortcutModal from './components/InstallShortcutModal';
+import { TEMPLATES, TIER_LEVEL, getEffectiveTemplates } from './data/templates';
 import {
   EMPTY_RESUME,
   SAMPLE_EXPERIENCED_RESUME,
@@ -46,10 +50,18 @@ import {
   deleteResumeVersion,
   CLOUD_SYNC,
 } from './utils/storage';
+import { loadAdminConfig, saveAdminConfig } from './utils/adminConfig';
 import { exportPrintablePDF, exportPlainText, exportDOCX } from './utils/exportEngine';
+import { useAnimatedNumber } from './utils/useAnimatedNumber';
 
 export default function App() {
   const initialSaved = useMemo(() => loadActiveResume(), []);
+  const [adminConfig, setAdminConfig] = useState(() => loadAdminConfig());
+  const [isAdminRoute, setIsAdminRoute] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return window.location.pathname === '/admin' || window.location.hash === '#/admin';
+  });
+
   const [screen, setScreen] = useState('welcome'); // 'welcome' | 'fresher' | 'import' | 'workspace'
   const [resume, setResume] = useState(() => initialSaved || SAMPLE_EXPERIENCED_RESUME);
   const [activeTab, setActiveTab] = useState('edit'); // Desktop: 'edit' | 'templates' | 'design' | 'ats'
@@ -83,21 +95,74 @@ export default function App() {
   const desktopPreviewRef = useRef(null);
   const mobilePreviewRef = useRef(null);
 
+  // Modals, Install Shortcut & Push Toast
   const [pricingOpen, setPricingOpen] = useState(false);
   const [highlightTier, setHighlightTier] = useState(null);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [syncBadge, setSyncBadge] = useState('Auto-saved');
+  const [installModalOpen, setInstallModalOpen] = useState(false);
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [activePushBanner, setActivePushBanner] = useState(null);
+
+  // Fluid Watery Typing Wave Counter on Resume Sheet
+  const [typingWaveKey, setTypingWaveKey] = useState(0);
+  const isFirstRender = useRef(true);
+
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    setTypingWaveKey((k) => k + 1);
+  }, [resume, design]);
+
+  // Listen to browser URL changes for /admin
+  useEffect(() => {
+    const syncRoute = () => {
+      setIsAdminRoute(window.location.pathname === '/admin' || window.location.hash === '#/admin');
+    };
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
+    };
+  }, []);
+
+  // Capture PWA beforeinstallprompt for 1-tap Web Shortcut installation
+  useEffect(() => {
+    const onBeforeInstall = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+  }, []);
+
+  // Persist admin config
+  const handleUpdateAdminConfig = (nextConfig) => {
+    setAdminConfig(nextConfig);
+    saveAdminConfig(nextConfig);
+  };
+
+  // Effective templates with Admin Free/Paid overrides applied live
+  const effectiveTemplates = useMemo(
+    () => getEffectiveTemplates(adminConfig.templateOverrides),
+    [adminConfig.templateOverrides]
+  );
 
   const activeTemplate = useMemo(() => {
-    return TEMPLATES.find((t) => t.id === design.templateId) || TEMPLATES[0];
-  }, [design.templateId]);
+    return effectiveTemplates.find((t) => t.id === design.templateId) || effectiveTemplates[0] || TEMPLATES[0];
+  }, [effectiveTemplates, design.templateId]);
 
   const effectiveTemplate = useMemo(() => {
     const userLevel = TIER_LEVEL[unlockedTier] ?? 0;
     const tplLevel = TIER_LEVEL[activeTemplate.tier] ?? 0;
-    if (userLevel < tplLevel) return TEMPLATES[0];
+    if (userLevel < tplLevel) {
+      return effectiveTemplates.find((t) => t.tier === 'free') || effectiveTemplates[0] || TEMPLATES[0];
+    }
     return activeTemplate;
-  }, [activeTemplate, unlockedTier]);
+  }, [activeTemplate, unlockedTier, effectiveTemplates]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -145,11 +210,13 @@ export default function App() {
       ro.disconnect();
       window.removeEventListener('resize', updateScales);
     };
-  }, [screen, activeTab, mobileTab, design.pageSize]);
+  }, [screen, activeTab, mobileTab, design.pageSize, isAdminRoute]);
 
   const atsReport = useMemo(() => {
     return ATS_ENGINE.scoreResume(resume, effectiveTemplate.meta, jobDescription);
   }, [resume, effectiveTemplate, jobDescription]);
+
+  const animatedTopScore = useAnimatedNumber(atsReport.score, 420);
 
   const handleLoadSample = (kind = 'pro') => {
     const sample = kind === 'fresher' ? SAMPLE_FRESHER_RESUME : SAMPLE_EXPERIENCED_RESUME;
@@ -220,7 +287,10 @@ export default function App() {
 
   const handleSwitchToAtsTemplate = () => {
     const userLevel = TIER_LEVEL[unlockedTier] ?? 0;
-    const target = userLevel >= 3 ? TEMPLATES.find((t) => t.id === 'ats-ultimate-silicon-valley') : TEMPLATES[0];
+    const target =
+      userLevel >= 3
+        ? effectiveTemplates.find((t) => t.id === 'ats-ultimate-silicon-valley')
+        : effectiveTemplates.find((t) => t.tier === 'free') || effectiveTemplates[0];
     if (target) handleSelectTemplate(target);
   };
 
@@ -232,6 +302,19 @@ export default function App() {
     }
     await exportDOCX(resume);
     setExportMenuOpen(false);
+  };
+
+  const handleTriggerNativeInstall = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    setDeferredPrompt(null);
+    setInstallModalOpen(false);
+  };
+
+  const handleExitAdmin = () => {
+    window.history.pushState({}, '', '/');
+    setIsAdminRoute(false);
   };
 
   const currentDesktopScale = zoomMode === 'fit' ? fitScale : zoomMode;
@@ -256,6 +339,18 @@ export default function App() {
   };
   const onTouchEndPinch = () => setPinchStartDist(null);
 
+  // ================= /admin SECRET ROUTE =================
+  if (isAdminRoute) {
+    return (
+      <AdminPanel
+        adminConfig={adminConfig}
+        onUpdateAdminConfig={handleUpdateAdminConfig}
+        onExitAdmin={handleExitAdmin}
+        onTriggerInAppPush={(record) => setActivePushBanner(record)}
+      />
+    );
+  }
+
   return (
     <>
       {/* ================= PRINT-ONLY VECTOR PDF TARGET ================= */}
@@ -266,8 +361,34 @@ export default function App() {
           design={design}
           unlockedTier={unlockedTier}
           viewMode={viewMode}
+          watermarkText={adminConfig.site.watermarkText}
         />
       </div>
+
+      {/* ================= LIVE PUSH NOTIFICATION TOAST ================= */}
+      {activePushBanner && (
+        <div className="no-print fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 clay-dark-well text-white rounded-[26px] p-4 shadow-2xl animate-clay-emerge flex items-start gap-3">
+          <div className="w-9 h-9 rounded-full clay-coral-btn flex items-center justify-center shrink-0">
+            <Bell className="w-4 h-4" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-white/15 text-[#ff8559]">
+                {activePushBanner.badge}
+              </span>
+              <p className="font-bold text-xs truncate">{activePushBanner.title}</p>
+            </div>
+            <p className="text-xs text-white/75 mt-1 leading-snug">{activePushBanner.body}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActivePushBanner(null)}
+            className="text-white/60 hover:text-white cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* ================= APP CHROME ================= */}
       <div className="no-print">
@@ -289,9 +410,12 @@ export default function App() {
               setActiveTab('templates');
               setMobileTab('templates');
             }}
+            onOpenInstallShortcut={() => setInstallModalOpen(true)}
             unlockedTier={unlockedTier}
             onToggleSandboxTier={handleToggleSandboxTier}
             atsScore={atsReport.score}
+            templateCount={effectiveTemplates.length}
+            siteConfig={adminConfig.site}
           />
         )}
 
@@ -311,11 +435,11 @@ export default function App() {
             onBack={() => setScreen('welcome')}
             onApplyRedesigned={(cleanedResume, preferredTemplateId) => {
               setResume(cleanedResume);
-              const tpl = TEMPLATES.find((t) => t.id === preferredTemplateId) || TEMPLATES[0];
+              const tpl = effectiveTemplates.find((t) => t.id === preferredTemplateId) || effectiveTemplates[0];
               if (TIER_LEVEL[unlockedTier] >= TIER_LEVEL[tpl.tier]) {
                 handleSelectTemplate(tpl);
               } else {
-                handleSelectTemplate(TEMPLATES[0]);
+                handleSelectTemplate(effectiveTemplates.find((t) => t.tier === 'free') || effectiveTemplates[0]);
               }
               setScreen('workspace');
               setActiveTab('ats');
@@ -325,7 +449,7 @@ export default function App() {
         )}
 
         {screen === 'workspace' && (
-          <div className="min-h-screen clay-canvas text-[#1a1e1d] flex flex-col">
+          <div className="min-h-screen clay-canvas text-[#1a1e1d] flex flex-col animate-clay-emerge">
             {/* Top Tactile Header */}
             <header className="px-3 sm:px-5 pt-3 pb-2 sticky top-0 z-30 clay-canvas/95 backdrop-blur-md">
               <div className="max-w-[1600px] mx-auto clay-card rounded-full px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
@@ -344,7 +468,8 @@ export default function App() {
                     </div>
                     <div className="truncate">
                       <span className="font-display font-extrabold text-sm sm:text-base text-[#1a1e1d]">
-                        Resu<span className="text-[#ff572f]">Mint</span>
+                        {adminConfig.site.appName.slice(0, 4)}
+                        <span className="text-[#ff572f]">{adminConfig.site.appName.slice(4)}</span>
                       </span>
                       <span className="hidden md:inline-flex items-center gap-1 ml-2.5 clay-inset text-[11px] font-bold text-[#69736f] px-2.5 py-0.5 rounded-full">
                         <Cloud className="w-3 h-3 text-[#ff572f]" /> {syncBadge}
@@ -354,15 +479,16 @@ export default function App() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  {/* Real-Time Live ATS Score Pill + Progress Ring (Always Visible on Mobile & Desktop) */}
+                  {/* Real-Time Animated ATS Score Pill + Ring (Synced with Typing & Clicks) */}
                   <button
+                    key={`ats-pill-${atsReport.score}`}
                     type="button"
                     onClick={() => {
                       setActiveTab('ats');
                       setMobileTab('ats');
                     }}
                     title={atsReport.issues?.[0] || 'Live ATS Compatibility Score'}
-                    className="clay-inset inline-flex items-center gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-full text-[#1a1e1d] cursor-pointer hover:ring-2 hover:ring-[#ff572f]/40 transition"
+                    className="clay-btn ats-score-ripple inline-flex items-center gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-full text-[#1a1e1d] cursor-pointer"
                   >
                     <svg className="w-5 h-5 -rotate-90 shrink-0" viewBox="0 0 24 24">
                       <circle cx="12" cy="12" r="9" fill="none" stroke="#c8d0cc" strokeWidth="3" />
@@ -371,29 +497,29 @@ export default function App() {
                         cy="12"
                         r="9"
                         fill="none"
-                        stroke={atsReport.score >= 80 ? '#059669' : atsReport.score >= 55 ? '#ff572f' : '#dc2626'}
+                        stroke={animatedTopScore >= 80 ? '#059669' : animatedTopScore >= 55 ? '#ff572f' : '#dc2626'}
                         strokeWidth="3"
                         strokeLinecap="round"
                         strokeDasharray={56.55}
-                        strokeDashoffset={56.55 - (atsReport.score / 100) * 56.55}
+                        strokeDashoffset={56.55 - (animatedTopScore / 100) * 56.55}
                         className="transition-all duration-300"
                       />
                     </svg>
                     <div className="flex items-center gap-1.5">
                       <span className="text-[11px] sm:text-xs font-extrabold tabular-nums">
-                        ATS {atsReport.score}
+                        ATS {animatedTopScore}
                         <span className="hidden sm:inline text-[#69736f] font-bold">/100</span>
                       </span>
                       <span
                         className={`hidden md:inline-block px-2 py-0.5 rounded-full text-[9px] font-extrabold text-white ${
-                          atsReport.score >= 80
+                          animatedTopScore >= 80
                             ? 'bg-emerald-600'
-                            : atsReport.score >= 55
+                            : animatedTopScore >= 55
                             ? 'bg-[#ff572f]'
                             : 'bg-rose-600'
                         }`}
                       >
-                        {atsReport.score >= 80 ? 'LIVE READY' : atsReport.score >= 55 ? 'GROWING' : 'FILL MORE'}
+                        {animatedTopScore >= 80 ? 'LIVE READY' : animatedTopScore >= 55 ? 'GROWING' : 'FILL MORE'}
                       </span>
                     </div>
                   </button>
@@ -422,7 +548,7 @@ export default function App() {
                     {exportMenuOpen && (
                       <>
                         <div className="fixed inset-0 z-30" onClick={() => setExportMenuOpen(false)} />
-                        <div className="clay-card absolute right-0 mt-2.5 w-64 rounded-[26px] p-2 z-40 space-y-1.5">
+                        <div className="clay-card absolute right-0 mt-2.5 w-64 rounded-[26px] p-2 z-40 space-y-1.5 animate-clay-emerge">
                           <button
                             type="button"
                             onClick={() => {
@@ -481,13 +607,11 @@ export default function App() {
 
             {/* ================= DESKTOP SPLIT-SCREEN WORKSPACE ================= */}
             <div className="hidden lg:flex flex-1 max-w-[1600px] w-full mx-auto px-5 pb-5 gap-5">
-              {/* Left Panel: Tactile Tabs + Content */}
               <div className="w-[45%] xl:w-[43%] flex flex-col h-[calc(100vh-5.75rem)]">
-                {/* Tactile Segmented Pill Dock */}
                 <div className="clay-inset p-1.5 rounded-full grid grid-cols-4 gap-1.5 shrink-0 mb-4">
                   {[
                     { id: 'edit', label: 'Edit', icon: PenLine },
-                    { id: 'templates', label: 'Templates', icon: LayoutTemplate },
+                    { id: 'templates', label: `Themes (${effectiveTemplates.length})`, icon: LayoutTemplate },
                     { id: 'design', label: 'Design', icon: Palette },
                     { id: 'ats', label: 'ATS Score', icon: ShieldCheck },
                   ].map((tab) => {
@@ -499,7 +623,7 @@ export default function App() {
                         type="button"
                         onClick={() => setActiveTab(tab.id)}
                         className={`py-2 px-2 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                          active ? 'clay-coral-btn' : 'text-[#4e5854] hover:text-[#1a1e1d]'
+                          active ? 'clay-coral-btn' : 'clay-btn text-[#4e5854] hover:text-[#1a1e1d] shadow-none bg-transparent border-transparent'
                         }`}
                       >
                         <Icon className="w-3.5 h-3.5" />
@@ -509,8 +633,7 @@ export default function App() {
                   })}
                 </div>
 
-                {/* Scrollable Left Body */}
-                <div className="flex-1 overflow-y-auto custom-scrollbar pr-1.5">
+                <div key={activeTab} className="flex-1 overflow-y-auto custom-scrollbar pr-1.5 animate-clay-emerge">
                   {activeTab === 'edit' && (
                     <EditorPanel
                       resume={resume}
@@ -528,6 +651,7 @@ export default function App() {
                   )}
                   {activeTab === 'templates' && (
                     <TemplateGallery
+                      templates={effectiveTemplates}
                       resume={resume}
                       design={design}
                       activeTemplateId={effectiveTemplate.id}
@@ -561,9 +685,8 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Right Panel: Recessed Clay Stage + Live Paper Sheet */}
+              {/* Right Panel: Recessed Clay Stage + Fluid Watery Resume Sheet */}
               <div className="w-[55%] xl:w-[57%] clay-inset-deep rounded-[34px] flex flex-col h-[calc(100vh-5.75rem)] overflow-hidden p-4">
-                {/* Preview Toolbar */}
                 <div className="clay-card-sm rounded-full px-4 py-2 mb-3 flex items-center justify-between gap-3 shrink-0">
                   <div className="flex items-center gap-2 text-xs">
                     <span className="font-extrabold text-[#1a1e1d]">{effectiveTemplate.name}</span>
@@ -577,7 +700,6 @@ export default function App() {
                     )}
                   </div>
 
-                  {/* Zoom Controls */}
                   <div className="clay-inset flex items-center gap-1 p-1 rounded-full">
                     {[
                       { label: 'Fit', val: 'fit' },
@@ -599,7 +721,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Live Scaled Sheet Viewport */}
                 <div
                   ref={desktopPreviewRef}
                   className="flex-1 overflow-auto custom-scrollbar p-3 flex justify-center items-start"
@@ -609,10 +730,11 @@ export default function App() {
                       width: `${sheetWidth * currentDesktopScale}px`,
                       height: `${sheetHeight * currentDesktopScale}px`,
                     }}
-                    className="shrink-0 transition-all duration-150"
+                    className="shrink-0 transition-all duration-200 relative"
                   >
                     <div
-                      className="origin-top-left rounded-sm overflow-hidden shadow-2xl"
+                      key={typingWaveKey}
+                      className="origin-top-left rounded-sm overflow-hidden shadow-2xl resume-typing-wave"
                       style={{
                         width: `${sheetWidth}px`,
                         transform: `scale(${currentDesktopScale})`,
@@ -624,6 +746,7 @@ export default function App() {
                         design={design}
                         unlockedTier={unlockedTier}
                         viewMode={viewMode}
+                        watermarkText={adminConfig.site.watermarkText}
                       />
                     </div>
                   </div>
@@ -634,7 +757,7 @@ export default function App() {
             {/* ================= MOBILE VIEW ================= */}
             <div className="lg:hidden flex-1 flex flex-col px-3.5 pt-2">
               {mobileTab === 'edit' && (
-                <div className="space-y-3">
+                <div className="space-y-3 animate-clay-emerge">
                   <div className="clay-card-sm rounded-full px-4 py-2 flex items-center justify-between gap-2 text-xs">
                     <span className="font-bold text-[#4e5854]">
                       Style: <span className="text-[#1a1e1d]">{design.fontFamily}</span>
@@ -664,21 +787,24 @@ export default function App() {
               )}
 
               {mobileTab === 'templates' && (
-                <TemplateGallery
-                  resume={resume}
-                  design={design}
-                  activeTemplateId={effectiveTemplate.id}
-                  unlockedTier={unlockedTier}
-                  onSelectTemplate={(tpl) => {
-                    handleSelectTemplate(tpl);
-                    setMobileTab('preview');
-                  }}
-                  onOpenPricing={handleOpenPricing}
-                />
+                <div className="animate-clay-emerge">
+                  <TemplateGallery
+                    templates={effectiveTemplates}
+                    resume={resume}
+                    design={design}
+                    activeTemplateId={effectiveTemplate.id}
+                    unlockedTier={unlockedTier}
+                    onSelectTemplate={(tpl) => {
+                      handleSelectTemplate(tpl);
+                      setMobileTab('preview');
+                    }}
+                    onOpenPricing={handleOpenPricing}
+                  />
+                </div>
               )}
 
               {mobileTab === 'design' && (
-                <div className="space-y-3">
+                <div className="space-y-3 animate-clay-emerge">
                   <div className="flex items-center justify-between px-1">
                     <h2 className="text-sm font-extrabold text-[#1a1e1d]">Design & Typography</h2>
                     <button
@@ -703,7 +829,7 @@ export default function App() {
               )}
 
               {mobileTab === 'preview' && (
-                <div className="flex-1 flex flex-col clay-inset-deep rounded-[30px] p-2.5 min-h-[calc(100vh-10.5rem)] mb-24 overflow-hidden">
+                <div className="flex-1 flex flex-col clay-inset-deep rounded-[30px] p-2.5 min-h-[calc(100vh-10.5rem)] mb-24 overflow-hidden animate-clay-emerge">
                   <div className="clay-card-sm rounded-full px-3 py-1.5 mb-2.5 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
                       <button
@@ -760,7 +886,8 @@ export default function App() {
                       className="shrink-0"
                     >
                       <div
-                        className="origin-top-left shadow-xl"
+                        key={typingWaveKey}
+                        className="origin-top-left shadow-xl resume-typing-wave"
                         style={{
                           width: `${sheetWidth}px`,
                           transform: `scale(${mobileScale})`,
@@ -772,6 +899,7 @@ export default function App() {
                           design={design}
                           unlockedTier={unlockedTier}
                           viewMode={viewMode}
+                          watermarkText={adminConfig.site.watermarkText}
                         />
                       </div>
                     </div>
@@ -780,14 +908,16 @@ export default function App() {
               )}
 
               {mobileTab === 'ats' && (
-                <AtsPanel
-                  atsReport={atsReport}
-                  jobDescription={jobDescription}
-                  onChangeJobDescription={setJobDescription}
-                  activeTemplate={effectiveTemplate}
-                  onAddMissingSkill={handleAddMissingSkill}
-                  onSwitchToAtsTemplate={handleSwitchToAtsTemplate}
-                />
+                <div className="animate-clay-emerge">
+                  <AtsPanel
+                    atsReport={atsReport}
+                    jobDescription={jobDescription}
+                    onChangeJobDescription={setJobDescription}
+                    activeTemplate={effectiveTemplate}
+                    onAddMissingSkill={handleAddMissingSkill}
+                    onSwitchToAtsTemplate={handleSwitchToAtsTemplate}
+                  />
+                </div>
               )}
 
               {/* Floating Tactile Clay Bottom Dock */}
@@ -797,7 +927,7 @@ export default function App() {
                     { id: 'edit', label: 'Edit', icon: PenLine },
                     { id: 'templates', label: 'Themes', icon: LayoutTemplate },
                     { id: 'preview', label: 'Preview', icon: FileText },
-                    { id: 'ats', label: 'ATS', icon: ShieldCheck, badge: atsReport.score },
+                    { id: 'ats', label: 'ATS', icon: ShieldCheck, badge: animatedTopScore },
                   ].map((tab) => {
                     const Icon = tab.icon;
                     const active = mobileTab === tab.id || (tab.id === 'edit' && mobileTab === 'design');
@@ -814,7 +944,7 @@ export default function App() {
                           <Icon className="w-4 h-4" />
                           {typeof tab.badge === 'number' && (
                             <span
-                              className={`absolute -top-1.5 -right-4 px-1.5 py-0 rounded-full text-[9px] font-black leading-tight ${
+                              className={`absolute -top-1.5 -right-4 px-1.5 py-0 rounded-full text-[9px] font-black leading-tight tabular-nums ${
                                 active ? 'bg-white text-[#ff572f]' : 'bg-[#ff572f] text-white'
                               }`}
                             >
@@ -838,6 +968,15 @@ export default function App() {
           unlockedTier={unlockedTier}
           onUnlockTier={(tier) => setUnlockedTier(tier)}
           highlightTier={highlightTier}
+          paymentConfig={adminConfig.payment}
+        />
+
+        <InstallShortcutModal
+          isOpen={installModalOpen}
+          onClose={() => setInstallModalOpen(false)}
+          canNativeInstall={Boolean(deferredPrompt)}
+          onTriggerNativeInstall={handleTriggerNativeInstall}
+          appName={adminConfig.site.appName}
         />
       </div>
     </>

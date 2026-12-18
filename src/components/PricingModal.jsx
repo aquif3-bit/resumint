@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { X, Check, Crown, ShieldCheck, CreditCard, Smartphone, Sparkles, Loader2 } from 'lucide-react';
-import { PRICING_TIERS, TIER_LEVEL } from '../data/templates';
+import { getEffectivePricingTiers, TIER_LEVEL } from '../data/templates';
 import { processTierCheckout, PAYMENT_PROVIDERS } from '../utils/paymentService';
 
 export default function PricingModal({
@@ -9,11 +9,14 @@ export default function PricingModal({
   unlockedTier,
   onUnlockTier,
   highlightTier,
+  paymentConfig = {},
 }) {
   const [provider, setProvider] = useState(PAYMENT_PROVIDERS.RAZORPAY);
-  const [mockMode, setMockMode] = useState(true);
+  const [mockMode, setMockMode] = useState(paymentConfig.mockModeDefault ?? true);
   const [loadingTier, setLoadingTier] = useState(null);
   const [statusMsg, setStatusMsg] = useState('');
+
+  const tiers = useMemo(() => getEffectivePricingTiers(paymentConfig), [paymentConfig]);
 
   if (!isOpen) return null;
 
@@ -33,6 +36,7 @@ export default function PricingModal({
         tierId: tier.id,
         provider,
         mockMode,
+        paymentConfig,
       });
       if (res.success) {
         onUnlockTier(tier.id);
@@ -47,12 +51,11 @@ export default function PricingModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-[#1a1e1d]/45 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-      <div className="clay-canvas rounded-[34px] max-w-5xl w-full shadow-2xl border border-white/70 overflow-hidden my-auto max-h-[92vh] flex flex-col">
-        {/* Header */}
+      <div className="clay-canvas rounded-[34px] max-w-5xl w-full shadow-2xl border border-white/70 overflow-hidden my-auto max-h-[92vh] flex flex-col animate-clay-emerge">
         <div className="px-6 py-4 clay-dark-well text-white flex items-center justify-between gap-4 shrink-0">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#ff8559]">
-              <Crown className="w-3.5 h-3.5" /> ResuMint 4-Tier Pricing & Sandbox
+              <Crown className="w-3.5 h-3.5" /> {paymentConfig.merchantName || 'ResuMint'} • 4-Tier Career Toolkit
             </div>
             <h2 className="font-display text-lg sm:text-xl font-extrabold">
               Choose Your Career Toolkit
@@ -67,28 +70,31 @@ export default function PricingModal({
           </button>
         </div>
 
-        {/* Gateway & Sandbox Toggle */}
         <div className="px-6 py-3 border-b border-white/50 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold text-[#69736f]">Gateway:</span>
-            <button
-              type="button"
-              onClick={() => setProvider(PAYMENT_PROVIDERS.RAZORPAY)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
-                provider === PAYMENT_PROVIDERS.RAZORPAY ? 'clay-coral-btn' : 'clay-btn text-[#1a1e1d]'
-              }`}
-            >
-              <Smartphone className="w-3.5 h-3.5" /> Razorpay (INR / UPI)
-            </button>
-            <button
-              type="button"
-              onClick={() => setProvider(PAYMENT_PROVIDERS.STRIPE)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
-                provider === PAYMENT_PROVIDERS.STRIPE ? 'clay-coral-btn' : 'clay-btn text-[#1a1e1d]'
-              }`}
-            >
-              <CreditCard className="w-3.5 h-3.5" /> Stripe (USD)
-            </button>
+            {paymentConfig.enableRazorpay !== false && (
+              <button
+                type="button"
+                onClick={() => setProvider(PAYMENT_PROVIDERS.RAZORPAY)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+                  provider === PAYMENT_PROVIDERS.RAZORPAY ? 'clay-coral-btn' : 'clay-btn text-[#1a1e1d]'
+                }`}
+              >
+                <Smartphone className="w-3.5 h-3.5" /> Razorpay (INR / UPI)
+              </button>
+            )}
+            {paymentConfig.enableStripe !== false && (
+              <button
+                type="button"
+                onClick={() => setProvider(PAYMENT_PROVIDERS.STRIPE)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+                  provider === PAYMENT_PROVIDERS.STRIPE ? 'clay-coral-btn' : 'clay-btn text-[#1a1e1d]'
+                }`}
+              >
+                <CreditCard className="w-3.5 h-3.5" /> Stripe (USD)
+              </button>
+            )}
           </div>
 
           <label className="clay-inset px-3.5 py-1.5 rounded-full inline-flex items-center gap-2 text-xs font-bold text-[#1a1e1d] cursor-pointer">
@@ -102,7 +108,6 @@ export default function PricingModal({
           </label>
         </div>
 
-        {/* Body */}
         <div className="p-5 sm:p-6 overflow-y-auto custom-scrollbar space-y-4">
           {statusMsg && (
             <div className="clay-inset rounded-2xl p-3 text-[#1a1e1d] text-xs font-bold flex items-center gap-2">
@@ -112,7 +117,7 @@ export default function PricingModal({
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {PRICING_TIERS.map((tier) => {
+            {tiers.map((tier) => {
               const isUnlocked = currentLevel >= tier.level;
               const isHighlighted = highlightTier === tier.id;
               const isFlagship = tier.id === 'ultimate';

@@ -3,15 +3,8 @@ import { Lock, Check, Crown, ShieldCheck } from 'lucide-react';
 import { TEMPLATES, TIER_LEVEL } from '../data/templates';
 import { ResumeThumbnail } from './ResumeRenderer';
 
-const FILTERS = [
-  { id: 'all', label: 'All (20)' },
-  { id: 'free', label: 'Free (6)' },
-  { id: 'medium', label: 'Medium (5)' },
-  { id: 'higher', label: 'Higher (5)' },
-  { id: 'ultimate', label: 'ATS Ultimate (4)' },
-];
-
 export default function TemplateGallery({
+  templates = TEMPLATES,
   resume,
   design,
   activeTemplateId,
@@ -21,18 +14,33 @@ export default function TemplateGallery({
 }) {
   const [filter, setFilter] = useState('all');
 
+  const counts = useMemo(() => {
+    const c = { all: templates.length, free: 0, medium: 0, higher: 0, ultimate: 0 };
+    templates.forEach((t) => {
+      if (c[t.tier] !== undefined) c[t.tier]++;
+    });
+    return c;
+  }, [templates]);
+
+  const filters = [
+    { id: 'all', label: `All (${counts.all})` },
+    { id: 'free', label: `Free (${counts.free})` },
+    { id: 'medium', label: `Medium (${counts.medium})` },
+    { id: 'higher', label: `Higher (${counts.higher})` },
+    { id: 'ultimate', label: `ATS Ultimate (${counts.ultimate})` },
+  ];
+
   const filtered = useMemo(() => {
-    if (filter === 'all') return TEMPLATES;
-    return TEMPLATES.filter((t) => t.tier === filter);
-  }, [filter]);
+    if (filter === 'all') return templates;
+    return templates.filter((t) => t.tier === filter);
+  }, [filter, templates]);
 
   const userLevel = TIER_LEVEL[unlockedTier] ?? 0;
 
   return (
     <div className="space-y-4 pb-24 lg:pb-8">
-      {/* Filter Pills */}
       <div className="clay-inset p-1.5 rounded-[22px] flex flex-wrap gap-1.5">
-        {FILTERS.map((f) => (
+        {filters.map((f) => (
           <button
             key={f.id}
             type="button"
@@ -46,15 +54,14 @@ export default function TemplateGallery({
         ))}
       </div>
 
-      {/* Upgrade Tip Banner */}
       {userLevel < 3 && (
         <div className="clay-dark-well rounded-[26px] p-4 text-white flex items-center justify-between gap-3">
           <div className="text-xs">
             <p className="font-bold flex items-center gap-1.5 text-[#ff8559]">
-              <Crown className="w-3.5 h-3.5" /> Live Thumbnails With Your Data
+              <Crown className="w-3.5 h-3.5" /> {counts.all} Live Designs • {counts.free} Free & {counts.all - counts.free} Premier
             </p>
             <p className="text-white/75 mt-0.5">
-              Unlock Medium, Designer Suite, or ATS Ultimate in Sandbox Mode anytime.
+              Preview all gradient, dark-luxe & 2-col premier themes with your real data.
             </p>
           </div>
           <button
@@ -67,7 +74,6 @@ export default function TemplateGallery({
         </div>
       )}
 
-      {/* Template Grid */}
       <div className="grid grid-cols-2 gap-3.5">
         {filtered.map((tpl) => {
           const isSelected = tpl.id === activeTemplateId;

@@ -10,6 +10,7 @@ import {
   Flame,
 } from 'lucide-react';
 import { SAMPLE_JOB_DESCRIPTION } from '../data/sampleData';
+import { useAnimatedNumber } from '../utils/useAnimatedNumber';
 
 export default function AtsPanel({
   atsReport,
@@ -20,6 +21,7 @@ export default function AtsPanel({
   onSwitchToAtsTemplate,
 }) {
   const { score, passed, issues, parserPreview, parserWarnings, keywordMatch } = atsReport;
+  const animatedScore = useAnimatedNumber(score, 420);
 
   const scoreBadge =
     score >= 80 ? 'ATS Ready' : score >= 60 ? 'Needs Polish' : 'High Risk';
@@ -31,7 +33,7 @@ export default function AtsPanel({
   return (
     <div className="space-y-4 pb-24 lg:pb-8">
       {/* Live 0-100 Score Dial Card (Matching Video Dial) */}
-      <div className="clay-card rounded-[30px] p-5 flex items-center gap-5">
+      <div key={score} className="clay-card rounded-[30px] p-5 flex items-center gap-5 ats-score-ripple">
         <div className="clay-card-sm rounded-full p-2 w-28 h-28 shrink-0 flex items-center justify-center relative">
           <svg className="w-full h-full -rotate-90" viewBox="0 0 104 104">
             <circle
@@ -59,7 +61,7 @@ export default function AtsPanel({
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <Flame className="w-3.5 h-3.5 text-[#ff572f]" />
             <span className="font-display text-2xl font-black text-[#1a1e1d] tabular-nums leading-none">
-              {score}
+              {animatedScore}
             </span>
             <span className="text-[9px] font-bold uppercase tracking-wider text-[#69736f]">
               / 100
