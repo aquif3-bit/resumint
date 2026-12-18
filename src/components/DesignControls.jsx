@@ -137,6 +137,49 @@ export default function DesignControls({
         </select>
       </div>
 
+      {/* Heading Color (Available on All Tiers) */}
+      <div className="clay-card rounded-[28px] p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#1a1e1d] flex items-center gap-1.5">
+            <Palette className="w-4 h-4 text-[#ff572f]" /> Heading Color
+          </h3>
+          {design.headingColor && (
+            <button
+              type="button"
+              onClick={() => onChangeDesign({ ...design, headingColor: '' })}
+              className="clay-inset px-2.5 py-0.5 rounded-full text-[10px] font-bold text-[#4e5854] cursor-pointer"
+            >
+              Reset Auto
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {ACCENT_SWATCHES.map((swatch) => {
+            const active = design.headingColor === swatch.hex;
+            return (
+              <button
+                key={swatch.hex}
+                type="button"
+                title={swatch.name}
+                onClick={() => onChangeDesign({ ...design, headingColor: swatch.hex })}
+                className={`w-8 h-8 rounded-full border-2 border-white shadow-md transition cursor-pointer ${
+                  active ? 'scale-115 ring-2 ring-offset-2 ring-[#ff572f]' : ''
+                }`}
+                style={{ backgroundColor: swatch.hex }}
+              />
+            );
+          })}
+          <input
+            type="color"
+            value={design.headingColor || design.accentColor || '#0f172a'}
+            onChange={(e) => onChangeDesign({ ...design, headingColor: e.target.value })}
+            className="w-8 h-8 rounded-full cursor-pointer border-2 border-white overflow-hidden"
+            title="Custom Heading Color"
+          />
+        </div>
+      </div>
+
       {/* Accent Color Swatches */}
       <div className="clay-card rounded-[28px] p-4 space-y-3">
         <div className="flex items-center justify-between">

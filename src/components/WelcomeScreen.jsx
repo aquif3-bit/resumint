@@ -65,8 +65,8 @@ export default function WelcomeScreen({
             <span className="font-display font-extrabold text-lg tracking-tight text-[#1a1e1d]">
               Resu<span className="text-[#ff572f]">Mint</span>
             </span>
-            <p className="text-[11px] font-medium text-[#69736f] -mt-0.5">
-              Freshly Minted. ATS Ready.
+            <p className="text-[11px] font-semibold text-[#69736f] -mt-0.5">
+              Online Resume Builder • ATS Ready
             </p>
           </div>
         </div>
@@ -91,6 +91,19 @@ export default function WelcomeScreen({
           </button>
         </div>
       </header>
+
+      {/* Clear Resume Builder Website Banner (Mobile & Tablet above-the-fold) */}
+      <div className="max-w-6xl w-full mx-auto mb-5 lg:hidden text-center space-y-2 animate-clay-emerge">
+        <span className="clay-inset inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[11px] font-extrabold text-[#ff572f]">
+          <Sparkles className="w-3 h-3" /> Free Online Resume Building Website
+        </span>
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1a1e1d] leading-tight">
+          Build an <span className="text-[#ff572f]">ATS-Ready Resume</span> in Minutes
+        </h1>
+        <p className="text-xs text-[#5e6864] max-w-md mx-auto">
+          Create your resume from scratch, redesign an old PDF/DOCX, or customize 20 live templates right in your browser.
+        </p>
+      </div>
 
       {/* Main Responsive Bento Stage */}
       <main className="max-w-6xl w-full mx-auto flex-1 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
@@ -139,7 +152,7 @@ export default function WelcomeScreen({
                     R.01
                   </span>
                   <span className="text-[10px] font-bold uppercase tracking-widest text-[#69736f] truncate">
-                    {hasSavedResume ? savedResumeName || 'RESUME' : 'ATS READY'}
+                    {hasSavedResume ? savedResumeName || 'RESUME' : 'RESUME BUILDER'}
                   </span>
                 </div>
               </div>
@@ -442,13 +455,16 @@ export default function WelcomeScreen({
             </div>
           )}
 
-          <div className="space-y-2 text-center lg:text-left">
+          <div className="space-y-2.5 text-center lg:text-left hidden lg:block">
+            <span className="clay-inset inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-extrabold text-[#ff572f]">
+              <Sparkles className="w-3.5 h-3.5" /> Free Online Resume Building Website • Freshly Minted
+            </span>
             <h1 className="font-display text-3xl sm:text-4xl xl:text-5xl font-extrabold tracking-tight text-[#1a1e1d] leading-[1.1]">
-              Craft a resume that{' '}
-              <span className="text-[#ff572f]">passes ATS</span> & stands out.
+              Build a resume that{' '}
+              <span className="text-[#ff572f]">passes ATS</span> & gets hired.
             </h1>
             <p className="text-sm sm:text-base text-[#5e6864] max-w-xl mx-auto lg:mx-0">
-              Data-first, design-second. Pick your starting path below — switch between 20 templates anytime, check live ATS compatibility, and export true-text PDF or DOCX.
+              Your all-in-one resume maker website. Start with a 3-minute fresher guide, redesign an existing PDF/DOCX, or build manually with 20 templates and live ATS scoring.
             </p>
           </div>
 

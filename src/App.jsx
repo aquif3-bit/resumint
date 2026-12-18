@@ -60,6 +60,7 @@ export default function App() {
         templateId: 'ats-ultimate-hybrid-precision',
         fontFamily: 'Inter',
         accentColor: '#059669',
+        headingColor: '',
         fontSize: 10.2,
         lineSpacing: 1.42,
         marginPreset: 'standard',
@@ -353,16 +354,48 @@ export default function App() {
                 </div>
 
                 <div className="flex items-center gap-2">
+                  {/* Real-Time Live ATS Score Pill + Progress Ring (Always Visible on Mobile & Desktop) */}
                   <button
                     type="button"
                     onClick={() => {
                       setActiveTab('ats');
                       setMobileTab('ats');
                     }}
-                    className="hidden sm:inline-flex clay-inset items-center gap-1.5 px-3 py-1.5 rounded-full text-[#1a1e1d] text-xs font-extrabold cursor-pointer"
+                    title={atsReport.issues?.[0] || 'Live ATS Compatibility Score'}
+                    className="clay-inset inline-flex items-center gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-full text-[#1a1e1d] cursor-pointer hover:ring-2 hover:ring-[#ff572f]/40 transition"
                   >
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#ff572f]" />
-                    <span className="tabular-nums">ATS {atsReport.score}/100</span>
+                    <svg className="w-5 h-5 -rotate-90 shrink-0" viewBox="0 0 24 24">
+                      <circle cx="12" cy="12" r="9" fill="none" stroke="#c8d0cc" strokeWidth="3" />
+                      <circle
+                        cx="12"
+                        cy="12"
+                        r="9"
+                        fill="none"
+                        stroke={atsReport.score >= 80 ? '#059669' : atsReport.score >= 55 ? '#ff572f' : '#dc2626'}
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeDasharray={56.55}
+                        strokeDashoffset={56.55 - (atsReport.score / 100) * 56.55}
+                        className="transition-all duration-300"
+                      />
+                    </svg>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] sm:text-xs font-extrabold tabular-nums">
+                        ATS {atsReport.score}
+                        <span className="hidden sm:inline text-[#69736f] font-bold">/100</span>
+                      </span>
+                      <span
+                        className={`hidden md:inline-block px-2 py-0.5 rounded-full text-[9px] font-extrabold text-white ${
+                          atsReport.score >= 80
+                            ? 'bg-emerald-600'
+                            : atsReport.score >= 55
+                            ? 'bg-[#ff572f]'
+                            : 'bg-rose-600'
+                        }`}
+                      >
+                        {atsReport.score >= 80 ? 'LIVE READY' : atsReport.score >= 55 ? 'GROWING' : 'FILL MORE'}
+                      </span>
+                    </div>
                   </button>
 
                   <button
@@ -489,6 +522,8 @@ export default function App() {
                       onDeleteVersion={handleDeleteVersion}
                       unlockedTier={unlockedTier}
                       onOpenPricing={handleOpenPricing}
+                      design={design}
+                      onChangeDesign={setDesign}
                     />
                   )}
                   {activeTab === 'templates' && (
@@ -622,6 +657,8 @@ export default function App() {
                     onDeleteVersion={handleDeleteVersion}
                     unlockedTier={unlockedTier}
                     onOpenPricing={handleOpenPricing}
+                    design={design}
+                    onChangeDesign={setDesign}
                   />
                 </div>
               )}

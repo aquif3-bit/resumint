@@ -20,8 +20,10 @@ import {
   Languages,
   Check,
   X,
+  Palette,
 } from 'lucide-react';
 import { BULLET_SUGGESTIONS, METRIC_TEMPLATE } from '../data/sampleData';
+import { ACCENT_SWATCHES } from '../data/templates';
 import { enhanceBulletText } from '../utils/bulletEnhancer';
 
 const SECTION_ICONS = {
@@ -45,6 +47,8 @@ export default function EditorPanel({
   onLoadVersion,
   onDeleteVersion,
   unlockedTier,
+  design,
+  onChangeDesign,
 }) {
   const [expandedSections, setExpandedSections] = useState(() => {
     const init = { personal: true };
@@ -216,6 +220,49 @@ export default function EditorPanel({
       {savedNotice && (
         <div className="clay-coral-btn px-4 py-2 rounded-full text-xs font-bold flex items-center gap-1.5">
           <Check className="w-3.5 h-3.5" /> {savedNotice}
+        </div>
+      )}
+
+      {/* Quick Main Heading Color Control */}
+      {design && onChangeDesign && (
+        <div className="clay-card-sm rounded-[22px] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-bold text-[#1a1e1d] inline-flex items-center gap-1.5">
+            <Palette className="w-3.5 h-3.5 text-[#ff572f]" />
+            Heading Color
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onChangeDesign({ ...design, headingColor: '' })}
+              className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${
+                !design.headingColor ? 'clay-coral-btn' : 'clay-inset text-[#4e5854]'
+              }`}
+            >
+              Auto
+            </button>
+            {ACCENT_SWATCHES.slice(0, 6).map((swatch) => {
+              const active = design.headingColor === swatch.hex;
+              return (
+                <button
+                  key={swatch.hex}
+                  type="button"
+                  title={swatch.name}
+                  onClick={() => onChangeDesign({ ...design, headingColor: swatch.hex })}
+                  className={`w-6 h-6 rounded-full border-2 border-white shadow-sm transition cursor-pointer ${
+                    active ? 'scale-115 ring-2 ring-offset-1 ring-[#ff572f]' : ''
+                  }`}
+                  style={{ backgroundColor: swatch.hex }}
+                />
+              );
+            })}
+            <input
+              type="color"
+              title="Custom Heading Color"
+              value={design.headingColor || design.accentColor || '#0f172a'}
+              onChange={(e) => onChangeDesign({ ...design, headingColor: e.target.value })}
+              className="w-6 h-6 rounded-full cursor-pointer border border-white overflow-hidden"
+            />
+          </div>
         </div>
       )}
 

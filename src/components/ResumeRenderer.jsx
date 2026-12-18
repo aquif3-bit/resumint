@@ -3,21 +3,27 @@ import QRCode from 'qrcode';
 import { Mail, Phone, MapPin, Linkedin, Globe } from 'lucide-react';
 import { FONT_OPTIONS, MARGIN_PRESETS } from '../data/templates';
 
-function SectionHeading({ title, styleType, accent }) {
+function SectionHeading({ title, styleType, accent, headingColor }) {
   const label = title || 'Section';
+  const textColor = headingColor || undefined;
+  const borderColor = headingColor || accent;
+
   switch (styleType) {
     case 'underline-accent':
       return (
         <h3
           className="text-[1.05em] font-bold uppercase tracking-wider pb-1 mb-2 border-b-2"
-          style={{ borderColor: accent, color: accent }}
+          style={{ borderColor, color: textColor || accent }}
         >
           {label}
         </h3>
       );
     case 'full-rule':
       return (
-        <h3 className="text-[1em] font-bold uppercase tracking-wider pb-1 mb-2 border-b border-slate-800 text-slate-900">
+        <h3
+          className="text-[1em] font-bold uppercase tracking-wider pb-1 mb-2 border-b"
+          style={{ borderColor: textColor || '#1e293b', color: textColor || '#0f172a' }}
+        >
           {label}
         </h3>
       );
@@ -25,7 +31,7 @@ function SectionHeading({ title, styleType, accent }) {
       return (
         <h3
           className="text-[1.05em] font-bold uppercase tracking-widest pb-1 mb-2.5 border-b-4 border-double"
-          style={{ borderColor: accent, color: '#0f172a' }}
+          style={{ borderColor, color: textColor || '#0f172a' }}
         >
           {label}
         </h3>
@@ -33,8 +39,8 @@ function SectionHeading({ title, styleType, accent }) {
     case 'left-border':
       return (
         <h3
-          className="text-[1em] font-bold uppercase tracking-wider pl-2.5 mb-2 border-l-4 text-slate-900"
-          style={{ borderColor: accent }}
+          className="text-[1em] font-bold uppercase tracking-wider pl-2.5 mb-2 border-l-4"
+          style={{ borderColor, color: textColor || '#0f172a' }}
         >
           {label}
         </h3>
@@ -44,7 +50,7 @@ function SectionHeading({ title, styleType, accent }) {
         <div className="mb-2">
           <span
             className="inline-block px-2.5 py-0.5 rounded-full text-[0.88em] font-bold uppercase tracking-wider text-white"
-            style={{ backgroundColor: accent }}
+            style={{ backgroundColor: textColor || accent }}
           >
             {label}
           </span>
@@ -52,7 +58,10 @@ function SectionHeading({ title, styleType, accent }) {
       );
     case 'caps-spaced':
       return (
-        <h3 className="text-[0.9em] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
+        <h3
+          className="text-[0.9em] font-bold uppercase tracking-[0.2em] mb-2"
+          style={{ color: textColor || '#64748b' }}
+        >
           {label}
         </h3>
       );
@@ -60,7 +69,7 @@ function SectionHeading({ title, styleType, accent }) {
       return (
         <h3
           className="text-[0.95em] font-bold uppercase tracking-wider mb-2 font-mono"
-          style={{ color: accent }}
+          style={{ color: textColor || accent }}
         >
           // {label}
         </h3>
@@ -68,7 +77,10 @@ function SectionHeading({ title, styleType, accent }) {
     case 'underline':
     default:
       return (
-        <h3 className="text-[1em] font-bold uppercase tracking-wider pb-1 mb-2 border-b border-slate-300 text-slate-900">
+        <h3
+          className="text-[1em] font-bold uppercase tracking-wider pb-1 mb-2 border-b"
+          style={{ borderColor: textColor || '#cbd5e1', color: textColor || '#0f172a' }}
+        >
           {label}
         </h3>
       );
@@ -215,6 +227,7 @@ export default function ResumeRenderer({
   const [qrDataUrl, setQrDataUrl] = useState('');
 
   const accent = design.accentColor || template.defaultAccent || '#059669';
+  const headingColor = design.headingColor || '';
   const fontChoice = FONT_OPTIONS.find((f) => f.id === (design.fontFamily || template.defaultFont)) || FONT_OPTIONS[0];
   const fontSizePt = design.fontSize || (template.compactDefault ? 9.5 : 10.2);
   const lineHeight = design.lineSpacing || (template.compactDefault ? 1.28 : 1.42);
@@ -348,7 +361,10 @@ export default function ResumeRenderer({
         style={isDarkLeft ? { backgroundColor: accent } : undefined}
       >
         <div>
-          <h1 className={`text-[1.65em] font-extrabold leading-tight ${isDarkLeft ? 'text-white' : 'text-slate-900'}`}>
+          <h1
+            className={`text-[1.65em] font-extrabold leading-tight ${isDarkLeft ? 'text-white' : 'text-slate-900'}`}
+            style={!isDarkLeft && headingColor ? { color: headingColor } : undefined}
+          >
             {resume.fullName || 'Your Name'}
           </h1>
           {resume.title && (
@@ -399,7 +415,7 @@ export default function ResumeRenderer({
       <main className="flex-1 p-7 space-y-5 bg-white">
         {mainSections.map((sec) => (
           <section key={sec.id}>
-            <SectionHeading title={sec.title} styleType={template.sectionStyle} accent={accent} />
+            <SectionHeading title={sec.title} styleType={template.sectionStyle} accent={accent} headingColor={headingColor} />
             <SectionItems section={sec} skillStyle={template.skillStyle} accent={accent} />
           </section>
         ))}
@@ -471,7 +487,7 @@ export default function ResumeRenderer({
       case 'soft-band':
         return (
           <header className="p-5 rounded-xl bg-slate-100 border border-slate-200 mb-5">
-            <h1 className="text-[2em] font-extrabold tracking-tight text-slate-900">
+            <h1 className="text-[2em] font-extrabold tracking-tight text-slate-900" style={headingColor ? { color: headingColor } : undefined}>
               {resume.fullName || 'YOUR NAME'}
             </h1>
             {resume.title && (
@@ -486,7 +502,7 @@ export default function ResumeRenderer({
       case 'top-stripe':
         return (
           <header className="pt-3 border-t-[6px] mb-5" style={{ borderColor: accent }}>
-            <h1 className="text-[2.1em] font-extrabold tracking-tight text-slate-900">
+            <h1 className="text-[2.1em] font-extrabold tracking-tight text-slate-900" style={headingColor ? { color: headingColor } : undefined}>
               {resume.fullName || 'YOUR NAME'}
             </h1>
             {resume.title && (
@@ -501,7 +517,7 @@ export default function ResumeRenderer({
       case 'left-accent-bar':
         return (
           <header className="pl-4 border-l-4 mb-5" style={{ borderColor: accent }}>
-            <h1 className="text-[2em] font-extrabold tracking-tight text-slate-900">
+            <h1 className="text-[2em] font-extrabold tracking-tight text-slate-900" style={headingColor ? { color: headingColor } : undefined}>
               {resume.fullName || 'YOUR NAME'}
             </h1>
             {resume.title && (
@@ -517,7 +533,7 @@ export default function ResumeRenderer({
         return (
           <header className="flex items-start justify-between gap-4 pb-4 mb-5 border-b-2" style={{ borderColor: accent }}>
             <div>
-              <h1 className="text-[2.05em] font-extrabold tracking-tight text-slate-900">
+              <h1 className="text-[2.05em] font-extrabold tracking-tight text-slate-900" style={headingColor ? { color: headingColor } : undefined}>
                 {resume.fullName || 'YOUR NAME'}
               </h1>
               {resume.title && (
@@ -540,7 +556,7 @@ export default function ResumeRenderer({
       case 'centered-rule':
         return (
           <header className="text-center pb-3.5 mb-4 border-b-2" style={{ borderColor: template.headerStyle === 'centered-rule' ? accent : '#0f172a' }}>
-            <h1 className="text-[2.05em] font-extrabold tracking-tight text-slate-900">
+            <h1 className="text-[2.05em] font-extrabold tracking-tight text-slate-900" style={headingColor ? { color: headingColor } : undefined}>
               {resume.fullName || 'YOUR NAME'}
             </h1>
             {resume.title && (
@@ -564,7 +580,7 @@ export default function ResumeRenderer({
         return (
           <header className="flex flex-wrap items-baseline justify-between gap-2 pb-2.5 mb-3.5 border-b border-slate-300">
             <div>
-              <h1 className="text-[1.85em] font-extrabold text-slate-900">{resume.fullName || 'YOUR NAME'}</h1>
+              <h1 className="text-[1.85em] font-extrabold text-slate-900" style={headingColor ? { color: headingColor } : undefined}>{resume.fullName || 'YOUR NAME'}</h1>
               {resume.title && (
                 <p className="text-[0.98em] font-semibold" style={{ color: accent }}>
                   {resume.title}
@@ -586,7 +602,7 @@ export default function ResumeRenderer({
       default:
         return (
           <header className="pb-3.5 mb-4 border-b border-slate-200">
-            <h1 className="text-[2.05em] font-extrabold tracking-tight text-slate-900">
+            <h1 className="text-[2.05em] font-extrabold tracking-tight text-slate-900" style={headingColor ? { color: headingColor } : undefined}>
               {resume.fullName || 'YOUR NAME'}
             </h1>
             {resume.title && (
@@ -610,7 +626,7 @@ export default function ResumeRenderer({
         <div className={template.compactDefault ? 'space-y-3' : 'space-y-4'}>
           {visibleSections.map((sec) => (
             <section key={sec.id}>
-              <SectionHeading title={sec.title} styleType={template.sectionStyle} accent={accent} />
+              <SectionHeading title={sec.title} styleType={template.sectionStyle} accent={accent} headingColor={headingColor} />
               <SectionItems section={sec} skillStyle={template.skillStyle} accent={accent} />
             </section>
           ))}

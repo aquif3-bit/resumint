@@ -140,73 +140,157 @@ export const ATS_ENGINE = (() => {
     return { isConsistent: foundFormats.size <= 1 && badDates.length === 0, mixedFormats: foundFormats.size > 1, badDates };
   }
 
+  function hasSectionContent(sec) {
+    if (!sec || sec.hidden) return false;
+    if (sec.type === 'summary') return Boolean(sec.content && sec.content.trim().length > 0);
+    if (sec.type === 'skills' || sec.type === 'languages') {
+      return Array.isArray(sec.items) && sec.items.some((i) => typeof i === 'string' && i.trim().length > 0);
+    }
+    if (Array.isArray(sec.items)) {
+      return sec.items.some((item) => {
+        if (typeof item === 'string') return item.trim().length > 0;
+        return Boolean(
+          item?.role?.trim() ||
+          item?.degree?.trim() ||
+          item?.name?.trim() ||
+          item?.company?.trim() ||
+          item?.school?.trim() ||
+          item?.description?.trim() ||
+          (Array.isArray(item?.bullets) && item.bullets.some((b) => b && b.trim()))
+        );
+      });
+    }
+    return false;
+  }
+
   function scoreResume(resume, templateMeta = {}, jobDescription = '') {
     const { text: plainText, warnings: parserWarnings } = generatePlainTextPreview(resume, templateMeta);
     const jdResult = matchJobDescription(plainText, jobDescription);
     let score = 0;
     const issues = [], passed = [];
 
+    const visibleSections = (resume.sections || []).filter((s) => !s.hidden);
+    const populatedSections = visibleSections.filter(hasSectionContent);
+    const hasAnyContent = Boolean(
+      resume.fullName?.trim() ||
+      resume.email?.trim() ||
+      resume.phone?.trim() ||
+      populatedSections.length > 0
+    );
+
+    // 1. Contact & Header Details (up to 18 pts)
     let contactPts = 0;
-    if (resume.fullName?.trim()) contactPts += 3;
-    if (resume.email?.trim() && /\S+@\S+\.\S+/.test(resume.email)) contactPts += 4;
+    if (resume.fullName?.trim()) contactPts += 4;
+    else issues.push('Add your full name at the top of the resume.');
+    if (resume.title?.trim()) contactPts += 3;
+    if (resume.email?.trim() && /\S+@\S+\.\S+/.test(resume.email)) contactPts += 5;
     else issues.push('Add a valid email address in the main document body.');
     if (resume.phone?.trim()) contactPts += 4;
     else issues.push('Add a reachable phone number.');
-    if (!templateMeta.contactInHeaderFooter) contactPts += 4;
-    else issues.push('Move contact info out of the PDF header/footer into the main body.');
-    if (contactPts === 15) passed.push('Contact details are complete and placed in the body.');
+    if (resume.location?.trim() || resume.linkedin?.trim() || resume.portfolio?.trim()) contactPts += 2;
+    if (!templateMeta.contactInHeaderFooter && hasAnyContent) contactPts += 0;
+    if (templateMeta.contactInHeaderFooter) {
+      contactPts = Math.max(0, contactPts - 4);
+      issues.push('Move contact info out of the PDF header/footer into the main body.');
+    }
+    if (contactPts >= 16) passed.push('Contact details are complete and placed in the body.');
     score += contactPts;
 
-    let layoutPts = 20;
-    if (templateMeta.isMultiColumn) { layoutPts -= 10; issues.push('Switch to a single-column layout for the highest ATS parsing accuracy.'); }
-    if (templateMeta.usesIcons) { layoutPts -= 5; issues.push('Remove icons next to phone/email; use plain text labels.'); }
-    if (templateMeta.usesSkillBars) { layoutPts -= 5; issues.push('Remove graphical skill bars/stars; list skills as plain text.'); }
-    if (layoutPts === 20) passed.push('Clean single-column structure with no parsing blockers.');
-    score += Math.max(0, layoutPts);
+    // 2. Layout & Parser Safety (up to 15 pts, scales once content exists)
+    if (hasAnyContent) {
+      let layoutPts = 15;
+      if (templateMeta.isMultiColumn) { layoutPts -= 8; issues.push('Switch to a single-column layout for the highest ATS parsing accuracy.'); }
+      if (templateMeta.usesIcons) { layoutPts -= 4; issues.push('Remove icons next to phone/email; use plain text labels.'); }
+      if (templateMeta.usesSkillBars) { layoutPts -= 3; issues.push('Remove graphical skill bars/stars; list skills as plain text.'); }
+      if (layoutPts === 15) passed.push('Clean single-column structure with no parsing blockers.');
+      score += Math.max(0, layoutPts);
+    }
 
-    const visibleSections = (resume.sections || []).filter((s) => !s.hidden);
+    // 3. Populated Sections & Standard Headings (up to 15 pts)
     const allStandardNames = Object.values(STANDARD_HEADINGS).flat();
     let nonStandardCount = 0;
-    for (const sec of visibleSections) {
+    for (const sec of populatedSections) {
       if (!allStandardNames.includes((sec.title || '').trim().toLowerCase())) {
         nonStandardCount++;
         issues.push(`Rename "${sec.title}" to a standard heading (e.g., Experience, Education, Skills).`);
       }
     }
-    const headingPts = Math.max(0, 15 - nonStandardCount * 5);
-    if (nonStandardCount === 0 && visibleSections.length > 0) passed.push('All section headings match standard ATS naming conventions.');
-    score += headingPts;
+    if (populatedSections.length > 0) {
+      const completenessFactor = Math.min(1, populatedSections.length / 4);
+      const headingPts = Math.max(0, Math.round(15 * completenessFactor) - nonStandardCount * 4);
+      if (nonStandardCount === 0 && populatedSections.length >= 3) {
+        passed.push('All populated section headings match standard ATS naming conventions.');
+      }
+      score += headingPts;
+    } else {
+      issues.push('Fill in at least 3 sections (Summary, Experience/Projects, Education, Skills).');
+    }
 
+    // 4. Summary & Skills Content (up to 15 pts)
+    const summarySec = populatedSections.find((s) => s.type === 'summary');
+    if (summarySec) {
+      const wordCount = summarySec.content.trim().split(/\s+/).length;
+      score += wordCount >= 15 ? 7 : 4;
+      if (wordCount >= 15) passed.push('Professional Summary provides strong role context.');
+      else issues.push('Expand your Professional Summary to 2–3 concise sentences.');
+    } else {
+      issues.push('Add a concise Professional Summary tailored to your target role.');
+    }
+
+    const skillsSec = populatedSections.find((s) => s.type === 'skills');
+    const skillCount = Array.isArray(skillsSec?.items) ? skillsSec.items.filter(Boolean).length : 0;
+    if (skillCount > 0) {
+      score += Math.min(8, Math.round((skillCount / 6) * 8));
+      if (skillCount >= 5) passed.push(`${skillCount} core skills listed for ATS keyword indexing.`);
+      else issues.push('Add at least 5–8 relevant hard and soft skills.');
+    } else {
+      issues.push('Add key skills in your Skills section.');
+    }
+
+    // 5. Date Consistency (up to 10 pts when dates exist)
     const dateAudit = auditDates(resume);
-    let datePts = 15;
-    if (dateAudit.mixedFormats) { datePts -= 6; issues.push('Use one consistent date format throughout (either MM/YYYY or Month YYYY).'); }
-    if (dateAudit.badDates.length > 0) { datePts -= Math.min(9, dateAudit.badDates.length * 3); issues.push(`Fix non-standard dates: ${dateAudit.badDates.slice(0, 3).join(', ')}.`); }
-    if (dateAudit.isConsistent) passed.push('Dates are consistently formatted and easy to calculate.');
-    score += Math.max(0, datePts);
-
-    const allBullets = [];
-    for (const sec of visibleSections) {
+    let hasAnyDate = false;
+    for (const sec of populatedSections) {
       if (Array.isArray(sec.items)) {
-        for (const item of sec.items) { if (Array.isArray(item.bullets)) allBullets.push(...item.bullets.filter(Boolean)); }
+        for (const item of sec.items) {
+          if (item?.startDate?.trim() || item?.endDate?.trim()) hasAnyDate = true;
+        }
+      }
+    }
+    if (hasAnyDate) {
+      let datePts = 10;
+      if (dateAudit.mixedFormats) { datePts -= 4; issues.push('Use one consistent date format throughout (either MM/YYYY or Month YYYY).'); }
+      if (dateAudit.badDates.length > 0) { datePts -= Math.min(6, dateAudit.badDates.length * 2); issues.push(`Fix non-standard dates: ${dateAudit.badDates.slice(0, 3).join(', ')}.`); }
+      if (dateAudit.isConsistent) passed.push('Dates are consistently formatted and easy to calculate.');
+      score += Math.max(0, datePts);
+    }
+
+    // 6. Quantified Experience / Project Bullets (up to 15 pts)
+    const allBullets = [];
+    for (const sec of populatedSections) {
+      if (Array.isArray(sec.items)) {
+        for (const item of sec.items) { if (Array.isArray(item.bullets)) allBullets.push(...item.bullets.filter((b) => b && b.trim())); }
       }
     }
     const quantifiedCount = allBullets.filter((b) => /\d+%?|\$|\₹|x\b/i.test(b)).length;
     let bulletPts = 0;
     if (allBullets.length > 0) {
-      bulletPts = Math.round(Math.min(15, (quantifiedCount / allBullets.length) * 25 + (allBullets.length >= 3 ? 5 : 0)));
-      if (quantifiedCount === 0) issues.push('Add measurable numbers (e.g., %, revenue, hours saved) to your experience bullets.');
+      bulletPts = Math.round(Math.min(15, (quantifiedCount / allBullets.length) * 10 + Math.min(5, allBullets.length)));
+      if (quantifiedCount === 0) issues.push('Add measurable numbers (e.g., %, revenue, hours saved) to your bullets.');
       else passed.push(`${quantifiedCount} of ${allBullets.length} bullet points include measurable results.`);
     } else {
-      issues.push('Add concise bullet points under your Work Experience or Projects.');
+      issues.push('Add concise bullet points under Work Experience or Projects.');
     }
     score += bulletPts;
 
-    let keywordPts = 12;
-    if (jobDescription && jobDescription.trim()) {
-      keywordPts = Math.round((jdResult.matchScore / 100) * 20);
+    // 7. Job Description Keyword Match (up to 12 pts)
+    let keywordPts = 0;
+    if (jobDescription && jobDescription.trim() && hasAnyContent) {
+      keywordPts = Math.round((jdResult.matchScore / 100) * 12);
       if (jdResult.matchScore >= 70) passed.push(`Strong keyword match (${jdResult.matchScore}%) against the pasted job description.`);
-      else issues.push(`Low keyword match (${jdResult.matchScore}%). Consider adding relevant missing terms: ${jdResult.missing.slice(0, 5).join(', ')}.`);
-    } else {
+      else issues.push(`Low keyword match (${jdResult.matchScore}%). Consider adding missing terms: ${jdResult.missing.slice(0, 5).join(', ')}.`);
+    } else if (hasAnyContent) {
+      keywordPts = populatedSections.length >= 3 ? 6 : 3;
       issues.push('Paste a target job description to unlock exact keyword match scoring.');
     }
     score += keywordPts;
