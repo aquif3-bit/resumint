@@ -25,9 +25,20 @@ export default function PricingModal({
   highlightTier,
   paymentConfig = {},
 }) {
-  const [provider, setProvider] = useState(
-    paymentConfig.enableUpiDirect !== false ? PAYMENT_PROVIDERS.UPI : PAYMENT_PROVIDERS.RAZORPAY
-  );
+  const [provider, setProvider] = useState(() => {
+    if (paymentConfig.enableUpiDirect !== false) return PAYMENT_PROVIDERS.UPI;
+    if (paymentConfig.enableRazorpay) return PAYMENT_PROVIDERS.RAZORPAY;
+    if (paymentConfig.enableStripe) return PAYMENT_PROVIDERS.STRIPE;
+    return PAYMENT_PROVIDERS.UPI;
+  });
+
+  useEffect(() => {
+    if (provider === PAYMENT_PROVIDERS.RAZORPAY && !paymentConfig.enableRazorpay) {
+      setProvider(paymentConfig.enableStripe ? PAYMENT_PROVIDERS.STRIPE : PAYMENT_PROVIDERS.UPI);
+    } else if (provider === PAYMENT_PROVIDERS.STRIPE && !paymentConfig.enableStripe) {
+      setProvider(paymentConfig.enableRazorpay ? PAYMENT_PROVIDERS.RAZORPAY : PAYMENT_PROVIDERS.UPI);
+    }
+  }, [provider, paymentConfig.enableRazorpay, paymentConfig.enableStripe]);
   const [mockMode, setMockMode] = useState(paymentConfig.mockModeDefault ?? true);
   const [loadingTier, setLoadingTier] = useState(null);
   const [statusMsg, setStatusMsg] = useState('');
@@ -171,7 +182,7 @@ export default function PricingModal({
                   <QrCode className="w-3.5 h-3.5" /> UPI (QR & UPI ID)
                 </button>
               )}
-              {paymentConfig.enableRazorpay !== false && (
+              {paymentConfig.enableRazorpay && (
                 <button
                   type="button"
                   onClick={() => setProvider(PAYMENT_PROVIDERS.RAZORPAY)}
@@ -182,7 +193,7 @@ export default function PricingModal({
                   <Smartphone className="w-3.5 h-3.5" /> Razorpay (INR)
                 </button>
               )}
-              {paymentConfig.enableStripe !== false && (
+              {paymentConfig.enableStripe && (
                 <button
                   type="button"
                   onClick={() => setProvider(PAYMENT_PROVIDERS.STRIPE)}
@@ -233,19 +244,19 @@ export default function PricingModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-center">
                 {/* QR Box */}
-                <div className="clay-inset rounded-[26px] p-5 flex flex-col items-center justify-center text-center">
+                <div className="clay-inset rounded-[26px] p-4 flex flex-col items-center justify-center text-center">
                   {(paymentConfig.upiQrImage || upiQrDataUrl) && (
                     <img
                       src={paymentConfig.upiQrImage || upiQrDataUrl}
                       alt="Scan UPI QR Code"
-                      className="w-44 h-44 object-contain rounded-2xl bg-white p-1.5 shadow-md"
+                      className="max-h-72 w-auto object-contain rounded-2xl shadow-md"
                     />
                   )}
                   <p className="text-[11px] font-bold text-[#1a1e1d] mt-3">
-                    Scan with GPay, PhonePe, Paytm or BHIM
+                    Scan with PhonePe, GPay, Paytm or BHIM
                   </p>
                   <p className="text-[10px] text-[#69736f]">
-                    Payee: {paymentConfig.upiPayeeName || paymentConfig.merchantName || 'ResuMint Studio'}
+                    Payee: {paymentConfig.upiPayeeName || paymentConfig.merchantName || 'Aquif Ali'}
                   </p>
                 </div>
 

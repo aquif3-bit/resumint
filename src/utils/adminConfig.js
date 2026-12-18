@@ -14,15 +14,15 @@ export const DEFAULT_ADMIN_CONFIG = {
     watermarkText: 'Minted with ResuMint • resumint.app',
   },
   payment: {
-    merchantName: 'ResuMint Studio',
-    upiId: 'resumint@upi',
-    upiPayeeName: 'ResuMint Studio',
-    upiQrImage: '',
+    merchantName: 'Aquif Ali',
+    upiId: 'aquifali@ybl',
+    upiPayeeName: 'Aquif Ali',
+    upiQrImage: '/upi-qr.jpg',
     razorpayKeyId: 'rzp_test_resumint_demo',
     stripePublishableKey: 'pk_test_resumint_demo',
     enableUpiDirect: true,
-    enableRazorpay: true,
-    enableStripe: true,
+    enableRazorpay: false,
+    enableStripe: false,
     mockModeDefault: true,
     tierOverrides: {
       free: { name: 'Free Starter', priceINR: 0, priceUSD: 0, badge: 'Free Forever' },
@@ -51,19 +51,29 @@ export function loadAdminConfig() {
     const raw = localStorage.getItem(ADMIN_STORAGE_KEY);
     if (!raw) return DEFAULT_ADMIN_CONFIG;
     const parsed = JSON.parse(raw);
+    const mergedPayment = {
+      ...DEFAULT_ADMIN_CONFIG.payment,
+      ...(parsed.payment || {}),
+      tierOverrides: {
+        ...DEFAULT_ADMIN_CONFIG.payment.tierOverrides,
+        ...(parsed.payment?.tierOverrides || {}),
+      },
+    };
+    // Migrate older cached demo payment configs to the active PhonePe QR + UPI-only configuration
+    if (!parsed.payment?.upiQrImage && parsed.payment?.razorpayKeyId === 'rzp_test_resumint_demo') {
+      mergedPayment.upiQrImage = '/upi-qr.jpg';
+      mergedPayment.merchantName = 'Aquif Ali';
+      mergedPayment.upiPayeeName = 'Aquif Ali';
+      mergedPayment.enableUpiDirect = true;
+      mergedPayment.enableRazorpay = false;
+      mergedPayment.enableStripe = false;
+    }
     return {
       ...DEFAULT_ADMIN_CONFIG,
       ...parsed,
       credentials: { ...DEFAULT_ADMIN_CONFIG.credentials, ...(parsed.credentials || {}) },
       site: { ...DEFAULT_ADMIN_CONFIG.site, ...(parsed.site || {}) },
-      payment: {
-        ...DEFAULT_ADMIN_CONFIG.payment,
-        ...(parsed.payment || {}),
-        tierOverrides: {
-          ...DEFAULT_ADMIN_CONFIG.payment.tierOverrides,
-          ...(parsed.payment?.tierOverrides || {}),
-        },
-      },
+      payment: mergedPayment,
       templateOverrides: { ...(parsed.templateOverrides || {}) },
       customTemplates: Array.isArray(parsed.customTemplates) ? parsed.customTemplates : [],
       notifications: Array.isArray(parsed.notifications)

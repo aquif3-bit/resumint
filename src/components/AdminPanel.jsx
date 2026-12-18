@@ -849,7 +849,7 @@ export default function AdminPanel({
                       <img
                         src={adminConfig.payment.upiQrImage || autoUpiQrPreview}
                         alt="UPI QR Preview"
-                        className="w-36 h-36 object-contain rounded-xl bg-white p-1 border border-white"
+                        className="max-h-52 w-auto object-contain rounded-xl border border-white shadow-sm"
                       />
                     ) : (
                       <div className="w-36 h-36 rounded-xl bg-white/60 flex items-center justify-center text-xs text-[#69736f]">
@@ -857,7 +857,7 @@ export default function AdminPanel({
                       </div>
                     )}
                     <span className="text-[10px] font-bold text-[#69736f] mt-2">
-                      {adminConfig.payment.upiQrImage ? 'Custom Uploaded QR' : 'Auto-Generated from UPI ID'}
+                      {adminConfig.payment.upiQrImage ? 'Active Uploaded UPI QR' : 'Auto-Generated from UPI ID'}
                     </span>
                   </div>
                 </div>
