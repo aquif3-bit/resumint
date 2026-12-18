@@ -775,18 +775,78 @@ export const TEMPLATES = [
   },
 ];
 
-export function getEffectiveTemplates(overrides = {}) {
-  return TEMPLATES.map((tpl) => {
-    const ov = overrides[tpl.id];
-    if (!ov) return tpl;
-    const tier = ov.tier || tpl.tier;
-    return {
-      ...tpl,
-      ...ov,
-      tier,
-      tierLabel: TIER_LABELS[tier] || tpl.tierLabel,
-    };
-  }).filter((tpl) => !tpl.hidden);
+export const TEMPLATE_FORMAT_EXAMPLE = {
+  id: 'custom-aurora-mint',
+  name: 'Custom Aurora Mint',
+  tier: 'free', // 'free' | 'medium' | 'higher' | 'ultimate'
+  description: 'Custom uploaded theme with gradient header and timeline sections.',
+  layout: 'single', // 'single' | 'two-column-left' | 'two-column-dark-left' | 'two-column-gradient-left' | 'two-column-right' | 'two-column-top-hero'
+  headerStyle: 'gradient-hero', // 'centered-rule' | 'left-minimal' | 'left-accent-bar' | 'soft-band' | 'centered-classic' | 'compact-split' | 'solid-banner' | 'top-stripe' | 'qr-header' | 'gradient-hero' | 'dark-luxe' | 'split-magazine' | 'monogram-crest' | 'ribbon-corner'
+  sectionStyle: 'timeline', // 'underline' | 'underline-accent' | 'full-rule' | 'double-rule' | 'left-border' | 'pill-label' | 'caps-spaced' | 'mono-bracket' | 'timeline' | 'carded'
+  skillStyle: 'tags', // 'comma' | 'pipe' | 'tags' | 'mono-tags' | 'bars'
+  defaultAccent: '#ff572f',
+  secondaryAccent: '#f59e0b',
+  defaultFont: 'Plus Jakarta Sans', // 'Inter' | 'Arial' | 'Calibri' | 'Georgia' | 'Roboto' | 'Merriweather' | 'Plus Jakarta Sans'
+  showQR: false,
+  hasCoverLetter: false,
+};
+
+export function normalizeUploadedTheme(raw) {
+  if (!raw || typeof raw !== 'object' || !raw.name) {
+    throw new Error('Invalid theme JSON: "name" field is required.');
+  }
+  const tier = ['free', 'medium', 'higher', 'ultimate'].includes(raw.tier) ? raw.tier : 'free';
+  const layout = raw.layout || 'single';
+  const isMultiColumn = layout !== 'single';
+  const headerStyle = raw.headerStyle || 'gradient-hero';
+  const skillStyle = raw.skillStyle || 'tags';
+  const id =
+    (raw.id && String(raw.id).trim()) ||
+    `custom-${String(raw.name)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')}-${Date.now().toString(36)}`;
+
+  return {
+    id,
+    name: String(raw.name).trim(),
+    tier,
+    tierLabel: TIER_LABELS[tier] || 'Free',
+    description: String(raw.description || 'Custom uploaded ResuMint theme.').trim(),
+    layout,
+    headerStyle,
+    sectionStyle: raw.sectionStyle || 'underline-accent',
+    skillStyle,
+    defaultAccent: raw.defaultAccent || '#059669',
+    secondaryAccent: raw.secondaryAccent || raw.defaultAccent || '#0d9488',
+    defaultFont: raw.defaultFont || 'Inter',
+    showQR: Boolean(raw.showQR),
+    hasCoverLetter: Boolean(raw.hasCoverLetter),
+    isCustom: true,
+    meta: raw.meta || {
+      isMultiColumn,
+      usesIcons: Boolean(raw.showQR || isMultiColumn),
+      usesSkillBars: skillStyle === 'bars',
+      contactInHeaderFooter: false,
+    },
+  };
+}
+
+export function getEffectiveTemplates(overrides = {}, customTemplates = []) {
+  const combined = [...(Array.isArray(customTemplates) ? customTemplates : []), ...TEMPLATES];
+  return combined
+    .map((tpl) => {
+      const ov = overrides[tpl.id];
+      if (!ov) return tpl;
+      const tier = ov.tier || tpl.tier;
+      return {
+        ...tpl,
+        ...ov,
+        tier,
+        tierLabel: TIER_LABELS[tier] || tpl.tierLabel,
+      };
+    })
+    .filter((tpl) => !tpl.hidden);
 }
 
 export function getEffectivePricingTiers(paymentConfig = {}) {

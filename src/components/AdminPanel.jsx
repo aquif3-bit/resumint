@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import QRCode from 'qrcode';
 import {
   Lock,
   LogOut,
@@ -15,9 +16,22 @@ import {
   EyeOff,
   ShieldCheck,
   Sparkles,
+  QrCode,
+  Upload,
+  Trash2,
+  Plus,
+  Download,
+  FileCode2,
 } from 'lucide-react';
-import { TEMPLATES, TIER_LABELS } from '../data/templates';
+import {
+  TEMPLATES,
+  TIER_LABELS,
+  TEMPLATE_FORMAT_EXAMPLE,
+  normalizeUploadedTheme,
+  FONT_OPTIONS,
+} from '../data/templates';
 import { dispatchPushNotification, resetAdminConfig } from '../utils/adminConfig';
+import { buildUpiIntentUrl } from '../utils/paymentService';
 
 export default function AdminPanel({
   adminConfig,
@@ -44,6 +58,73 @@ export default function AdminPanel({
   const [newUsername, setNewUsername] = useState(adminConfig.credentials.username);
   const [newPassword, setNewPassword] = useState(adminConfig.credentials.password);
   const [saveToast, setSaveToast] = useState('');
+  const [autoUpiQrPreview, setAutoUpiQrPreview] = useState('');
+  const qrFileInputRef = useRef(null);
+  const themeFileInputRef = useRef(null);
+  const [showThemeUploader, setShowThemeUploader] = useState(false);
+  const [themeUploadError, setThemeUploadError] = useState('');
+  const [newThemeDraft, setNewThemeDraft] = useState({
+    name: '',
+    tier: 'free',
+    layout: 'single',
+    headerStyle: 'gradient-hero',
+    sectionStyle: 'underline-accent',
+    skillStyle: 'tags',
+    defaultAccent: '#ff572f',
+    secondaryAccent: '#f59e0b',
+    defaultFont: 'Plus Jakarta Sans',
+    description: '',
+    showQR: false,
+  });
+
+  useEffect(() => {
+    let active = true;
+    if (!adminConfig.payment.upiQrImage && adminConfig.payment.upiId) {
+      const intent = buildUpiIntentUrl({
+        upiId: adminConfig.payment.upiId,
+        payeeName: adminConfig.payment.upiPayeeName || adminConfig.payment.merchantName,
+        amountINR: 199,
+      });
+      QRCode.toDataURL(intent, { width: 220, margin: 1, color: { dark: '#1a1e1d', light: '#ffffff' } })
+        .then((url) => {
+          if (active) setAutoUpiQrPreview(url);
+        })
+        .catch(() => {
+          if (active) setAutoUpiQrPreview('');
+        });
+    } else {
+      setAutoUpiQrPreview('');
+    }
+    return () => {
+      active = false;
+    };
+  }, [adminConfig.payment.upiQrImage, adminConfig.payment.upiId, adminConfig.payment.upiPayeeName, adminConfig.payment.merchantName]);
+
+  const handleUpiQrUpload = (file) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 420;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        const compressed = canvas.toDataURL('image/png', 0.9);
+        updatePaymentField('upiQrImage', compressed);
+        flashToast('UPI QR code uploaded & saved!');
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  };
 
   const flashToast = (msg) => {
     setSaveToast(msg);
@@ -63,8 +144,13 @@ export default function AdminPanel({
     }
   };
 
+  const allCatalogTemplates = useMemo(() => {
+    const customList = Array.isArray(adminConfig.customTemplates) ? adminConfig.customTemplates : [];
+    return [...customList, ...TEMPLATES];
+  }, [adminConfig.customTemplates]);
+
   const mergedTemplates = useMemo(() => {
-    return TEMPLATES.map((tpl) => {
+    return allCatalogTemplates.map((tpl) => {
       const ov = adminConfig.templateOverrides?.[tpl.id] || {};
       const effectiveTier = ov.tier || tpl.tier;
       return {
@@ -83,7 +169,7 @@ export default function AdminPanel({
         (tierFilter === 'paid' ? t.effectiveTier !== 'free' : t.effectiveTier === tierFilter);
       return matchesSearch && matchesTier;
     });
-  }, [adminConfig.templateOverrides, searchQuery, tierFilter]);
+  }, [allCatalogTemplates, adminConfig.templateOverrides, searchQuery, tierFilter]);
 
   const setTemplateOverride = (tplId, patch) => {
     const prevOv = adminConfig.templateOverrides?.[tplId] || {};
@@ -99,7 +185,7 @@ export default function AdminPanel({
 
   const bulkMarkFreeOrPaid = (makeFree) => {
     const nextOverrides = { ...(adminConfig.templateOverrides || {}) };
-    TEMPLATES.forEach((tpl) => {
+    allCatalogTemplates.forEach((tpl) => {
       nextOverrides[tpl.id] = {
         ...(nextOverrides[tpl.id] || {}),
         tier: makeFree ? 'free' : tpl.tier === 'free' ? 'medium' : tpl.tier,
@@ -107,6 +193,67 @@ export default function AdminPanel({
     });
     onUpdateAdminConfig({ ...adminConfig, templateOverrides: nextOverrides });
     flashToast(makeFree ? 'All templates marked FREE' : 'Restored paid tiers');
+  };
+
+  const handleDownloadThemeFormat = () => {
+    const blob = new Blob([JSON.stringify(TEMPLATE_FORMAT_EXAMPLE, null, 2)], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'resumint-theme-format.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const handleUploadThemeJson = async (file) => {
+    if (!file) return;
+    setThemeUploadError('');
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const list = Array.isArray(parsed) ? parsed : [parsed];
+      const normalized = list.map(normalizeUploadedTheme);
+      const existing = Array.isArray(adminConfig.customTemplates) ? adminConfig.customTemplates : [];
+      const existingIds = new Set(normalized.map((n) => n.id));
+      onUpdateAdminConfig({
+        ...adminConfig,
+        customTemplates: [...normalized, ...existing.filter((e) => !existingIds.has(e.id))],
+      });
+      flashToast(`Uploaded ${normalized.length} custom theme(s)!`);
+    } catch (err) {
+      setThemeUploadError(err?.message || 'Invalid JSON theme file.');
+    }
+  };
+
+  const handleCreateCustomTheme = (e) => {
+    e.preventDefault();
+    setThemeUploadError('');
+    try {
+      const theme = normalizeUploadedTheme(newThemeDraft);
+      const existing = Array.isArray(adminConfig.customTemplates) ? adminConfig.customTemplates : [];
+      onUpdateAdminConfig({
+        ...adminConfig,
+        customTemplates: [theme, ...existing],
+      });
+      setNewThemeDraft((d) => ({ ...d, name: '', description: '' }));
+      setShowThemeUploader(false);
+      flashToast(`Published "${theme.name}"!`);
+    } catch (err) {
+      setThemeUploadError(err?.message || 'Could not create theme.');
+    }
+  };
+
+  const handleDeleteCustomTheme = (tplId) => {
+    const existing = Array.isArray(adminConfig.customTemplates) ? adminConfig.customTemplates : [];
+    onUpdateAdminConfig({
+      ...adminConfig,
+      customTemplates: existing.filter((t) => t.id !== tplId),
+    });
+    flashToast('Custom theme deleted');
   };
 
   const updatePaymentField = (field, val) => {
@@ -293,7 +440,7 @@ export default function AdminPanel({
         {/* Secret Menu Navigation */}
         <div className="clay-inset p-1.5 rounded-full grid grid-cols-2 sm:grid-cols-4 gap-1.5">
           {[
-            { id: 'templates', label: `Templates (${TEMPLATES.length})`, icon: LayoutTemplate },
+            { id: 'templates', label: `Templates (${allCatalogTemplates.length})`, icon: LayoutTemplate },
             { id: 'payment', label: 'Payment Info', icon: CreditCard },
             { id: 'push', label: 'Push Notification', icon: Bell },
             { id: 'settings', label: 'Settings & Auth', icon: Settings },
@@ -329,6 +476,37 @@ export default function AdminPanel({
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
+                <input
+                  ref={themeFileInputRef}
+                  type="file"
+                  accept=".json,application/json"
+                  className="hidden"
+                  onChange={(e) => {
+                    handleUploadThemeJson(e.target.files?.[0]);
+                    e.target.value = '';
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => themeFileInputRef.current?.click()}
+                  className="clay-coral-btn px-3.5 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Upload className="w-3.5 h-3.5" /> Upload Theme (.JSON)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowThemeUploader((v) => !v)}
+                  className="clay-btn px-3.5 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5 text-[#ff572f]" /> New Theme Form
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadThemeFormat}
+                  className="clay-btn px-3.5 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#ff572f]" /> Format JSON
+                </button>
                 <button
                   type="button"
                   onClick={() => bulkMarkFreeOrPaid(true)}
@@ -345,6 +523,128 @@ export default function AdminPanel({
                 </button>
               </div>
             </div>
+
+            {themeUploadError && (
+              <div className="clay-inset rounded-2xl p-3 text-xs font-bold text-rose-600">
+                {themeUploadError}
+              </div>
+            )}
+
+            {showThemeUploader && (
+              <form onSubmit={handleCreateCustomTheme} className="clay-inset rounded-[26px] p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#ff572f] flex items-center gap-1.5">
+                    <FileCode2 className="w-4 h-4" /> Create & Publish New Theme
+                  </h3>
+                  <span className="text-[10px] font-semibold text-[#69736f]">
+                    Saved directly into live gallery
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <input
+                    type="text"
+                    required
+                    value={newThemeDraft.name}
+                    onChange={(e) => setNewThemeDraft((d) => ({ ...d, name: e.target.value }))}
+                    placeholder="Theme Name (e.g., Sunset Mint Pro)"
+                    className="clay-input px-3.5 py-2 rounded-xl text-xs font-bold"
+                  />
+                  <select
+                    value={newThemeDraft.tier}
+                    onChange={(e) => setNewThemeDraft((d) => ({ ...d, tier: e.target.value }))}
+                    className="clay-input px-3 py-2 rounded-xl text-xs font-bold"
+                  >
+                    <option value="free">Tier: Free</option>
+                    <option value="medium">Tier: Medium</option>
+                    <option value="higher">Tier: Higher Quality</option>
+                    <option value="ultimate">Tier: ATS Ultimate</option>
+                  </select>
+                  <select
+                    value={newThemeDraft.layout}
+                    onChange={(e) => setNewThemeDraft((d) => ({ ...d, layout: e.target.value }))}
+                    className="clay-input px-3 py-2 rounded-xl text-xs font-bold"
+                  >
+                    <option value="single">Layout: Single Column (ATS)</option>
+                    <option value="two-column-top-hero">Layout: Top Hero + 2-Col</option>
+                    <option value="two-column-gradient-left">Layout: Gradient Left Sidebar</option>
+                    <option value="two-column-dark-left">Layout: Dark Left Sidebar</option>
+                    <option value="two-column-left">Layout: Soft Left Sidebar</option>
+                    <option value="two-column-right">Layout: Right Sidebar</option>
+                  </select>
+                  <select
+                    value={newThemeDraft.headerStyle}
+                    onChange={(e) => setNewThemeDraft((d) => ({ ...d, headerStyle: e.target.value }))}
+                    className="clay-input px-3 py-2 rounded-xl text-xs font-bold"
+                  >
+                    <option value="gradient-hero">Header: Gradient Hero</option>
+                    <option value="dark-luxe">Header: Dark Luxe</option>
+                    <option value="monogram-crest">Header: Monogram Crest</option>
+                    <option value="split-magazine">Header: Split Magazine</option>
+                    <option value="ribbon-corner">Header: Corner Ribbon</option>
+                    <option value="qr-header">Header: QR Code Showcase</option>
+                    <option value="solid-banner">Header: Solid Banner</option>
+                    <option value="centered-classic">Header: Centered Classic</option>
+                  </select>
+                  <select
+                    value={newThemeDraft.sectionStyle}
+                    onChange={(e) => setNewThemeDraft((d) => ({ ...d, sectionStyle: e.target.value }))}
+                    className="clay-input px-3 py-2 rounded-xl text-xs font-bold"
+                  >
+                    <option value="underline-accent">Sections: Accent Underline</option>
+                    <option value="timeline">Sections: Visual Timeline</option>
+                    <option value="carded">Sections: Soft Carded</option>
+                    <option value="left-border">Sections: Left Border</option>
+                    <option value="pill-label">Sections: Pill Labels</option>
+                    <option value="double-rule">Sections: Double Rule</option>
+                    <option value="full-rule">Sections: Classic Full Rule</option>
+                  </select>
+                  <select
+                    value={newThemeDraft.defaultFont}
+                    onChange={(e) => setNewThemeDraft((d) => ({ ...d, defaultFont: e.target.value }))}
+                    className="clay-input px-3 py-2 rounded-xl text-xs font-bold"
+                  >
+                    {FONT_OPTIONS.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        Font: {f.id}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <input
+                    type="text"
+                    value={newThemeDraft.description}
+                    onChange={(e) => setNewThemeDraft((d) => ({ ...d, description: e.target.value }))}
+                    placeholder="Short description..."
+                    className="clay-input flex-1 min-w-[200px] px-3.5 py-2 rounded-xl text-xs"
+                  />
+                  <label className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1a1e1d]">
+                    Accent
+                    <input
+                      type="color"
+                      value={newThemeDraft.defaultAccent}
+                      onChange={(e) => setNewThemeDraft((d) => ({ ...d, defaultAccent: e.target.value }))}
+                      className="w-7 h-7 rounded-full cursor-pointer border border-white"
+                    />
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1a1e1d] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={newThemeDraft.showQR}
+                      onChange={(e) => setNewThemeDraft((d) => ({ ...d, showQR: e.target.checked }))}
+                      className="accent-[#ff572f]"
+                    />
+                    QR Badge
+                  </label>
+                  <button
+                    type="submit"
+                    className="clay-coral-btn px-5 py-2 rounded-full text-xs font-bold cursor-pointer"
+                  >
+                    Publish Theme
+                  </button>
+                </div>
+              </form>
+            )}
 
             <div className="flex flex-col sm:flex-row gap-3">
               <div className="relative flex-1">
@@ -429,6 +729,17 @@ export default function AdminPanel({
                       >
                         {tpl.effectiveHidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                       </button>
+
+                      {tpl.isCustom && (
+                        <button
+                          type="button"
+                          title="Delete custom theme"
+                          onClick={() => handleDeleteCustomTheme(tpl.id)}
+                          className="clay-btn w-8 h-8 rounded-full flex items-center justify-center text-rose-600 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
@@ -449,6 +760,110 @@ export default function AdminPanel({
               </p>
             </div>
 
+            {/* Direct UPI Payment (QR Upload + UPI ID) */}
+            <div className="clay-inset rounded-[26px] p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-extrabold text-[#1a1e1d] flex items-center gap-1.5">
+                    <QrCode className="w-4 h-4 text-[#ff572f]" /> Direct UPI Payment (QR Upload & UPI ID)
+                  </h3>
+                  <p className="text-[11px] text-[#69736f] mt-0.5">
+                    Upload your GPay / PhonePe / Paytm / BHIM QR image or enter your UPI ID to auto-generate a live scannable QR.
+                  </p>
+                </div>
+                <label className="clay-btn px-3.5 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={adminConfig.payment.enableUpiDirect !== false}
+                    onChange={(e) => updatePaymentField('enableUpiDirect', e.target.checked)}
+                    className="accent-[#ff572f]"
+                  />
+                  Enable UPI Direct
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                <div className="md:col-span-7 space-y-3">
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-[#69736f] mb-1">
+                      UPI ID (VPA)
+                    </label>
+                    <input
+                      type="text"
+                      value={adminConfig.payment.upiId}
+                      onChange={(e) => updatePaymentField('upiId', e.target.value)}
+                      placeholder="yourname@okaxis / yournumber@ybl"
+                      className="clay-input w-full px-3.5 py-2.5 rounded-2xl text-sm font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-[#69736f] mb-1">
+                      UPI Payee / Account Name
+                    </label>
+                    <input
+                      type="text"
+                      value={adminConfig.payment.upiPayeeName || adminConfig.payment.merchantName}
+                      onChange={(e) => updatePaymentField('upiPayeeName', e.target.value)}
+                      placeholder="ResuMint Studio"
+                      className="clay-input w-full px-3.5 py-2.5 rounded-2xl text-sm"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <input
+                      ref={qrFileInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        handleUpiQrUpload(e.target.files?.[0]);
+                        e.target.value = '';
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => qrFileInputRef.current?.click()}
+                      className="clay-coral-btn px-4 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      {adminConfig.payment.upiQrImage ? 'Replace QR Image' : 'Upload UPI QR Image'}
+                    </button>
+                    {adminConfig.payment.upiQrImage && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updatePaymentField('upiQrImage', '');
+                          flashToast('Reverted to auto-generated UPI QR');
+                        }}
+                        className="clay-btn px-3.5 py-2 rounded-full text-xs font-bold text-rose-600 inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" /> Remove Custom QR
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="md:col-span-5 flex flex-col items-center justify-center">
+                  <div className="clay-card-sm rounded-[24px] p-3.5 flex flex-col items-center">
+                    {adminConfig.payment.upiQrImage || autoUpiQrPreview ? (
+                      <img
+                        src={adminConfig.payment.upiQrImage || autoUpiQrPreview}
+                        alt="UPI QR Preview"
+                        className="w-36 h-36 object-contain rounded-xl bg-white p-1 border border-white"
+                      />
+                    ) : (
+                      <div className="w-36 h-36 rounded-xl bg-white/60 flex items-center justify-center text-xs text-[#69736f]">
+                        No QR
+                      </div>
+                    )}
+                    <span className="text-[10px] font-bold text-[#69736f] mt-2">
+                      {adminConfig.payment.upiQrImage ? 'Custom Uploaded QR' : 'Auto-Generated from UPI ID'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-[10px] font-bold uppercase text-[#69736f] mb-1">
@@ -463,17 +878,6 @@ export default function AdminPanel({
               </div>
               <div>
                 <label className="block text-[10px] font-bold uppercase text-[#69736f] mb-1">
-                  UPI ID (India / Razorpay)
-                </label>
-                <input
-                  type="text"
-                  value={adminConfig.payment.upiId}
-                  onChange={(e) => updatePaymentField('upiId', e.target.value)}
-                  className="clay-input w-full px-3.5 py-2.5 rounded-2xl text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] font-bold uppercase text-[#69736f] mb-1">
                   Razorpay Key ID
                 </label>
                 <input
@@ -483,7 +887,7 @@ export default function AdminPanel({
                   className="clay-input w-full px-3.5 py-2.5 rounded-2xl text-xs font-mono"
                 />
               </div>
-              <div>
+              <div className="sm:col-span-2">
                 <label className="block text-[10px] font-bold uppercase text-[#69736f] mb-1">
                   Stripe Publishable Key
                 </label>

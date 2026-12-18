@@ -1,9 +1,21 @@
 import { getEffectivePricingTiers } from '../data/templates';
 
 export const PAYMENT_PROVIDERS = {
+  UPI: 'upi',
   RAZORPAY: 'razorpay',
   STRIPE: 'stripe',
 };
+
+export function buildUpiIntentUrl({ upiId, payeeName, amountINR, note = 'ResuMint Plan' }) {
+  const params = new URLSearchParams({
+    pa: (upiId || 'resumint@upi').trim(),
+    pn: (payeeName || 'ResuMint').trim(),
+    am: String(amountINR || 0),
+    cu: 'INR',
+    tn: note,
+  });
+  return `upi://pay?${params.toString()}`;
+}
 
 export async function processTierCheckout({
   tierId,

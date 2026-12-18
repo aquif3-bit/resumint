@@ -145,10 +145,10 @@ export default function App() {
     saveAdminConfig(nextConfig);
   };
 
-  // Effective templates with Admin Free/Paid overrides applied live
+  // Effective templates with Admin Free/Paid overrides + custom uploaded themes applied live
   const effectiveTemplates = useMemo(
-    () => getEffectiveTemplates(adminConfig.templateOverrides),
-    [adminConfig.templateOverrides]
+    () => getEffectiveTemplates(adminConfig.templateOverrides, adminConfig.customTemplates),
+    [adminConfig.templateOverrides, adminConfig.customTemplates]
   );
 
   const activeTemplate = useMemo(() => {

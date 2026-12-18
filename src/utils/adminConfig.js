@@ -16,8 +16,11 @@ export const DEFAULT_ADMIN_CONFIG = {
   payment: {
     merchantName: 'ResuMint Studio',
     upiId: 'resumint@upi',
+    upiPayeeName: 'ResuMint Studio',
+    upiQrImage: '',
     razorpayKeyId: 'rzp_test_resumint_demo',
     stripePublishableKey: 'pk_test_resumint_demo',
+    enableUpiDirect: true,
     enableRazorpay: true,
     enableStripe: true,
     mockModeDefault: true,
@@ -30,6 +33,8 @@ export const DEFAULT_ADMIN_CONFIG = {
   },
   // Map of templateId -> { tier: 'free'|'medium'|'higher'|'ultimate', hidden?: boolean, name?: string }
   templateOverrides: {},
+  // Array of custom uploaded/created theme objects in ResuMint format
+  customTemplates: [],
   notifications: [
     {
       id: 'notif-welcome',
@@ -60,6 +65,7 @@ export function loadAdminConfig() {
         },
       },
       templateOverrides: { ...(parsed.templateOverrides || {}) },
+      customTemplates: Array.isArray(parsed.customTemplates) ? parsed.customTemplates : [],
       notifications: Array.isArray(parsed.notifications)
         ? parsed.notifications
         : DEFAULT_ADMIN_CONFIG.notifications,
