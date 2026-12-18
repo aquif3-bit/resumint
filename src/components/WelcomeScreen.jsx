@@ -66,28 +66,28 @@ export default function WelcomeScreen({
   return (
     <div className="min-h-screen clay-canvas text-[#1a1e1d] flex flex-col justify-between py-5 px-4 sm:px-6 lg:px-10">
       {/* Top Bar */}
-      <header className="max-w-6xl w-full mx-auto flex items-center justify-between gap-2.5 mb-5 animate-clay-emerge">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-2xl clay-coral-btn flex items-center justify-center shrink-0">
-            <Sparkles className="w-5 h-5 text-white" />
+      <header className="max-w-6xl w-full mx-auto flex items-center justify-between gap-2 mb-5 animate-clay-emerge">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl clay-coral-btn flex items-center justify-center shrink-0">
+            <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
           </div>
-          <div className="min-w-0">
-            <span className="font-display font-extrabold text-lg tracking-tight text-[#1a1e1d]">
+          <div className="min-w-0 flex-1 overflow-hidden">
+            <span className="block font-display font-extrabold text-base sm:text-lg tracking-tight text-[#1a1e1d] truncate">
               {appName.slice(0, 4)}
               <span className="text-[#ff572f]">{appName.slice(4)}</span>
             </span>
-            <p className="text-[11px] font-semibold text-[#69736f] -mt-0.5 truncate">
+            <p className="hidden sm:block text-[11px] font-semibold text-[#69736f] -mt-0.5 truncate">
               {tagline}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={onOpenInstallShortcut}
             title="Download as Web Shortcut on Phone or Browser"
-            className="clay-btn px-3 py-2 rounded-full text-xs font-bold text-[#1a1e1d] inline-flex items-center gap-1.5 cursor-pointer"
+            className="clay-btn w-8 h-8 sm:w-auto sm:px-3 sm:py-2 rounded-full text-xs font-bold text-[#1a1e1d] inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
           >
             <Smartphone className="w-3.5 h-3.5 text-[#ff572f]" />
             <span className="hidden md:inline">Add Shortcut</span>
@@ -95,7 +95,7 @@ export default function WelcomeScreen({
           <button
             type="button"
             onClick={onLoadSample}
-            className="clay-btn px-3 py-2 rounded-full text-xs font-bold text-[#1a1e1d] inline-flex items-center gap-1.5 cursor-pointer"
+            className="clay-btn px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold text-[#1a1e1d] inline-flex items-center gap-1 cursor-pointer shrink-0"
           >
             <FileText className="w-3.5 h-3.5 text-[#ff572f]" />
             <span className="hidden sm:inline">Live Sample</span>
@@ -104,10 +104,19 @@ export default function WelcomeScreen({
           <button
             type="button"
             onClick={onOpenPricing}
-            className="clay-btn px-3 py-2 rounded-full text-xs font-bold text-[#1a1e1d] inline-flex items-center gap-1.5 cursor-pointer"
+            className="clay-btn px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold text-[#1a1e1d] inline-flex items-center gap-1 cursor-pointer shrink-0"
           >
             <Crown className="w-3.5 h-3.5 text-[#ff572f]" />
-            <span>{unlockedTier === 'free' ? 'Plans' : unlockedTier.toUpperCase()}</span>
+            <span className="hidden sm:inline">
+              {unlockedTier === 'free' ? 'Plans' : unlockedTier.toUpperCase()}
+            </span>
+            <span className="sm:hidden">
+              {unlockedTier === 'free'
+                ? 'Plans'
+                : unlockedTier === 'ultimate'
+                ? 'PRO'
+                : unlockedTier.toUpperCase()}
+            </span>
           </button>
         </div>
       </header>

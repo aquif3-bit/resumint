@@ -452,22 +452,22 @@ export default function App() {
           <div className="min-h-screen clay-canvas text-[#1a1e1d] flex flex-col animate-clay-emerge">
             {/* Top Tactile Header */}
             <header className="px-3 sm:px-5 pt-3 pb-2 sticky top-0 z-30 clay-canvas/95 backdrop-blur-md">
-              <div className="max-w-[1600px] mx-auto clay-card rounded-full px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
+              <div className="max-w-[1600px] mx-auto clay-card rounded-full px-2.5 sm:px-5 h-14 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 overflow-hidden">
                   <button
                     type="button"
                     onClick={() => setScreen('welcome')}
-                    className="clay-btn w-9 h-9 rounded-full flex items-center justify-center text-[#1a1e1d] cursor-pointer shrink-0"
+                    className="clay-btn w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-[#1a1e1d] cursor-pointer shrink-0"
                     title="Back to Bento Hub"
                   >
                     <Home className="w-4 h-4" />
                   </button>
-                  <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex items-center gap-2 min-w-0 overflow-hidden">
                     <div className="w-8 h-8 rounded-full clay-coral-btn flex items-center justify-center shrink-0">
                       <Sparkles className="w-4 h-4 text-white" />
                     </div>
-                    <div className="truncate">
-                      <span className="font-display font-extrabold text-sm sm:text-base text-[#1a1e1d]">
+                    <div className="min-w-0 truncate hidden min-[460px]:block">
+                      <span className="font-display font-extrabold text-sm sm:text-base text-[#1a1e1d] truncate">
                         {adminConfig.site.appName.slice(0, 4)}
                         <span className="text-[#ff572f]">{adminConfig.site.appName.slice(4)}</span>
                       </span>
@@ -478,8 +478,8 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  {/* Real-Time Animated ATS Score Pill + Ring (Synced with Typing & Clicks) */}
+                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                  {/* Real-Time Animated ATS Score Pill + Ring (Always Visible on Mobile & Desktop) */}
                   <button
                     key={`ats-pill-${atsReport.score}`}
                     type="button"
@@ -488,7 +488,7 @@ export default function App() {
                       setMobileTab('ats');
                     }}
                     title={atsReport.issues?.[0] || 'Live ATS Compatibility Score'}
-                    className="clay-btn ats-score-ripple inline-flex items-center gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-full text-[#1a1e1d] cursor-pointer"
+                    className="clay-btn ats-score-ripple inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3.5 py-1.5 rounded-full text-[#1a1e1d] cursor-pointer shrink-0"
                   >
                     <svg className="w-5 h-5 -rotate-90 shrink-0" viewBox="0 0 24 24">
                       <circle cx="12" cy="12" r="9" fill="none" stroke="#c8d0cc" strokeWidth="3" />
