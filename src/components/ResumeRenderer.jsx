@@ -630,14 +630,33 @@ export default function ResumeRenderer({
  * Scaled Live Thumbnail showing the user's ACTUAL data inside any template card
  */
 export function ResumeThumbnail({ resume, template, design, unlockedTier }) {
+  const boxRef = React.useRef(null);
+  const [scale, setScale] = useState(0.25);
+
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const update = () => {
+      const w = el.clientWidth;
+      if (w > 20) setScale(w / 794);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   return (
-    <div className="w-full aspect-[794/1123] bg-slate-100 rounded-xl overflow-hidden relative border border-slate-200 pointer-events-none select-none">
+    <div
+      ref={boxRef}
+      className="w-full aspect-[794/1123] bg-white rounded-xl overflow-hidden relative border border-slate-200 pointer-events-none select-none"
+    >
       <div
         className="origin-top-left"
         style={{
           width: '794px',
           height: '1123px',
-          transform: 'scale(0.24)',
+          transform: `scale(${scale})`,
         }}
       >
         <ResumeRenderer
